@@ -38,7 +38,6 @@ const save = () => {
     :image-capability="imageCapability"
     :upload-image="tapAlongApi.createPageImage"
     autofocus
-    compact
     @update:doc="emit('update:doc', $event)"
     @uploading-change="uploadingCount = $event"
   />
@@ -59,6 +58,9 @@ const save = () => {
 
 <style scoped>
 .edit-area {
+  /* 卡片内部由父级 flex 分配高度：把编辑器自带的内部下限换成本调用点的
+     下限，保留“正文区可被压缩、卡片不撑出会话列”的原有行为。 */
+  --note-editor-min-height: 92px;
   min-height: 92px;
   margin-top: 12px;
   padding: 13px 15px;
@@ -73,7 +75,14 @@ const save = () => {
   box-shadow: inset 0 0 0 1px #d9d2c7;
 }
 
+/* 正文区高度跟随卡片实际可用高度（卡片是 flex 容器）；这里只做上界兜底，
+   避免正文按内容撑高——图片再高也只在正文区内部滚动。 */
+.edit-area :deep(.ProseMirror) {
+  max-height: 100%;
+}
+
 .edit-actions {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: flex-end;

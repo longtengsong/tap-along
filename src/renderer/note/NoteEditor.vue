@@ -27,7 +27,6 @@ const props = withDefaults(
     ariaLabel: string;
     placeholder?: string;
     autofocus?: boolean;
-    compact?: boolean;
     invalid?: boolean;
     imageCapability?: ImageCapabilityStatus;
     uploadImage: UploadPageImage;
@@ -35,7 +34,6 @@ const props = withDefaults(
   {
     placeholder: '',
     autofocus: false,
-    compact: false,
     invalid: false,
     imageCapability: 'unknown',
   },
@@ -147,11 +145,10 @@ defineExpose({ focus });
   <div
     class="note-editor"
     :class="{
-      'note-editor--compact': compact,
       'note-editor--invalid': invalid,
     }"
   >
-    <EditorContent :editor="editor" />
+    <EditorContent class="note-editor__content" :editor="editor" />
     <p v-if="imageError" class="note-editor__error" role="alert">
       {{ i18n.global.t(ERROR_MESSAGE_KEYS[imageError]) }}
     </p>
@@ -170,7 +167,13 @@ defineExpose({ focus });
 <style scoped>
 .note-editor {
   flex: 1;
-  min-height: 0;
+  min-width: 0;
+  max-width: 100%;
+  /* 内部下限：父级没有确定高度时（例如被放进普通块容器的调用点），
+     编辑器仍保有可用高度，而不是塌成 0。调用点若自己分配高度
+     （卡片 flex 分配 / 新建页 flex:1 + min-height），用自定义属性
+     把这个兜底换成自己的下限，从而不干扰父级分配。 */
+  min-height: var(--note-editor-min-height, 180px);
   display: flex;
   flex-direction: column;
   color: inherit;
@@ -178,13 +181,44 @@ defineExpose({ focus });
   line-height: inherit;
 }
 
+/* 编辑器内容壳（EditorContent 的 div）：必须是可压缩的 flex 容器，
+   否则它会切断 .note-editor → .ProseMirror 的高度链，正文按内容撑高。 */
+.note-editor__content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  /* 尺寸包含：正文内容不参与卡片/表单的内在高度计算，
+     编辑区高度只由父容器分配，长图/长文不会挤占同列的对话区。 */
+  container-type: size;
+}
+
 .note-editor :deep(.ProseMirror) {
   flex: 1;
-  min-height: 180px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 0;
+  overflow-y: auto;
   outline: none;
   white-space: pre-wrap;
   word-break: break-word;
   overflow-wrap: anywhere;
+}
+
+.note-editor :deep(.ProseMirror img) {
+  max-width: 100%;
+  /* 与 NoteImageNodeView 保持一致：先给视口兜底，再有条件地按编辑区高度 */
+  max-height: 70vh;
+  height: auto;
+  object-fit: contain;
+}
+
+/* 闸门同上：容器高度确定时才把 cqh 生效，否则回落到 70vh。 */
+@container (min-height: 1px) {
+  .note-editor :deep(.ProseMirror img) {
+    max-height: min(70vh, 90cqh);
+  }
 }
 
 .note-editor :deep(.ProseMirror p) {
@@ -201,10 +235,6 @@ defineExpose({ focus });
   height: 0;
   color: var(--ink-faint);
   pointer-events: none;
-}
-
-.note-editor--compact :deep(.ProseMirror) {
-  min-height: 72px;
 }
 
 .note-editor--invalid {

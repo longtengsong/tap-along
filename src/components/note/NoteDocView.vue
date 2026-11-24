@@ -80,6 +80,8 @@ const openImage = (inline: NoteInline) => {
 .note-doc__image-button {
   display: block;
   max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   margin: 8px 0;
   padding: 0;
   border: 0;
@@ -96,7 +98,14 @@ const openImage = (inline: NoteInline) => {
 .note-doc__image {
   display: block;
   max-width: 100%;
+  /* 阅读态宿主是全文浮层：面板高度本身就是视口比例（max-height: min(86vh, 900px)），
+     所以这里按视口取一个能稳稳落在面板正文可视区内的上限（正文可视区约
+     86vh - 104px，60vh + 图片上下外边距仍留 40px 以上余量）。
+     浮层正文本身可滚动，长图不会被裁切。 */
+  max-height: 60vh;
+  width: auto;
   height: auto;
+  object-fit: contain;
   border-radius: 10px;
 }
 </style>

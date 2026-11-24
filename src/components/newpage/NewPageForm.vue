@@ -99,6 +99,9 @@ defineExpose({ focus });
 
 .note-field {
   flex: 1;
+  /* 新建页由表单 flex 分配高度：用同一自定义属性声明本调用点的下限，
+     编辑器的内部兜底（父级未给确定高度时生效）在这里不参与分配。 */
+  --note-editor-min-height: 230px;
   min-height: 230px;
   padding: 24px 26px;
   border: 1px solid var(--line);

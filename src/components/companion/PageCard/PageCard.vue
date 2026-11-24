@@ -111,6 +111,8 @@ watch(
 <style scoped>
 .page-card {
   flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
   margin-top: 4px;
   padding: 20px 24px 18px;
   border: 1px solid var(--line);
@@ -125,6 +127,12 @@ watch(
 }
 
 .page-card--editing {
+  /* 编辑态高度由会话列实际可用高度决定（不再依赖视口 magic number）：
+     卡片可伸缩，正文区在卡片内部滚动，卡片不再把下方输入区顶出会话列。 */
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   padding-bottom: 14px;
   border-color: #d8d1c5;
   box-shadow: 0 8px 24px -22px rgb(70 56 36 / 42%);
