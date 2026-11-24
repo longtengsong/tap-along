@@ -12,7 +12,10 @@ import type {
 import { PAGE_CHANNELS, TITLE_CHANNELS } from '../../shared/pages.ts';
 import { derivePlainText, parseNoteDoc } from '../../shared/note-doc.ts';
 import type { PagesRepository } from '../db/pages.ts';
+import type { NoteExportResult } from '../../shared/note-export.ts';
+import { renderNoteExportMarkdown } from '../note-export/render-markdown.mjs';
 import type { ImageStore } from '../services/image-store.ts';
+import type { NoteExportService } from '../services/note-export.ts';
 import { GUIDANCE_CHANNELS } from '../../shared/guidance.ts';
 import { createOpeningTeacherMessage } from '../services/teacher.ts';
 import type { GuidanceService } from '../services/guidance.ts';
@@ -236,6 +239,55 @@ export const getPage = (
   }
 };
 
+/**
+ * 笔记全量导出（IPC 出口）。
+ *
+ * 与 CLI 出口共用 `src/main/note-export/` 核心；这里只做参数校验与异常兜底，
+ * 不写任何「导出哪些字段」的知识。
+ *
+ * 与 CLI 的唯一差别：IPC 面向渲染层，需一并回传由核心 `render-markdown`
+ * 派生的 Markdown（渲染层不得 import `src/main/`）。Markdown 是纯派生视图，
+ * 失败分支与 CLI 完全一致，不新增错误码。
+ */
+export const exportNote = (
+  service: Pick<NoteExportService, 'run'> | undefined,
+  payload: unknown,
+): NoteExportResult => {
+  const pageId = isRecord(payload) ? payload.pageId : undefined;
+
+  if (typeof pageId !== 'number' || !Number.isInteger(pageId) || pageId <= 0) {
+    return { ok: false, errorCode: 'INVALID_PAGE_ID' };
+  }
+
+  if (!service) {
+    return { ok: false, errorCode: 'EXPORT_FAILED' };
+  }
+
+  try {
+    const result = service.run(pageId);
+
+    if (!result.ok) {
+      if (result.errorCode === 'EXPORT_TOO_LARGE') {
+        // 核心不知道自己在哪个出口，这里补 IPC 专属提示（超限笔记仍可用 CLI 导出）。
+        return {
+          ...result,
+          message: `${result.message ?? '导出内容过大。'} 本窗口无法复制；可用命令行导出。`,
+        };
+      }
+
+      return result;
+    }
+
+    return {
+      ...result,
+      markdown: renderNoteExportMarkdown(result.bundle),
+    };
+  } catch (error) {
+    console.error('导出笔记失败：', error);
+    return { ok: false, errorCode: 'EXPORT_FAILED' };
+  }
+};
+
 export const listPages = (
   repository: Pick<PagesRepository, 'listRecentReading'>,
   payload: unknown,
@@ -394,6 +446,7 @@ export const registerPageHandlers = (
   guidanceService?: Pick<GuidanceService, 'run'>,
   titleService?: Pick<TitleService, 'run' | 'generate'>,
   imageStore?: Pick<ImageStore, 'clear'>,
+  noteExportService?: Pick<NoteExportService, 'run'>,
 ) => {
   const emitTitleUpdate = (
     event: IpcMainInvokeEvent | null | undefined,
@@ -442,6 +495,9 @@ export const registerPageHandlers = (
   });
   ipcMain.handle(PAGE_CHANNELS.get, (_event, pageId: unknown) =>
     getPage(repository, pageId),
+  );
+  ipcMain.handle(PAGE_CHANNELS.export, (_event, payload: unknown) =>
+    exportNote(noteExportService, payload),
   );
   ipcMain.handle(PAGE_CHANNELS.list, (_event, payload: unknown) =>
     listPages(repository, payload),

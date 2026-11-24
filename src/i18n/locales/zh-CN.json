@@ -21,6 +21,17 @@
     "privacyNotice": "图片可能发送给当前模型供应商；可在设置里选择不发送。",
     "privacyDismiss": "知道了"
   },
+  "noteCard": {
+    "idLabel": "#{id}",
+    "copyId": "复制 ID",
+    "copyIdHint": "点一下复制这条笔记的 ID",
+    "copyForAi": "复制给 AI 分析",
+    "copyForAiHint": "复制整包 Markdown，粘给任何 AI 分析",
+    "copyingForAi": "正在整理…",
+    "copied": "已复制",
+    "fallbackTitle": "请手动复制以下内容",
+    "fallbackHint": "内容已全选，请按 ⌘C（Windows 上按 Ctrl+C）复制。"
+  },
   "newPage": {
     "title": "新念头",
     "bodyAria": "念头内容",
@@ -190,7 +201,8 @@
     "retry": "再试一次",
     "openModelSettings": "打开模型设置",
     "unknown": "刚刚没有处理好，请再试一次。",
-    "exportFailed": "导出没有完成，请重试或换个位置。",
+    "exportFailed": "导出没有完成，请稍后重试。",
+    "exportTooLarge": "内容太大：这条笔记的导出内容超过 2 MiB，本窗口无法复制；可用命令行导出。",
     "invalidNoteDoc": "念头内容格式无效，请重试。",
     "imageUploading": "图片还在上传，稍等一下再保存。",
     "imageInvalid": "这张图片的格式不支持。",

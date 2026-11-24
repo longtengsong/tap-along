@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import NoteIdBadge from '@/components/companion/PageCard/NoteIdBadge.vue';
 import StatusBadge from '@/components/ui/StatusBadge.vue';
 import type { PageStatus } from '@/types/session';
 
@@ -14,9 +15,19 @@ const props = defineProps<{
   editing?: boolean;
   saving?: boolean;
   error?: string;
+  /** 笔记 ID（`pages.id`）。新建态尚无 ID，故为可选。 */
+  noteId?: number;
 }>();
 
 const { t } = useI18n();
+/** 只有真实存在且合法的 ID 才渲染徽标；无 ID 时既不占位也不报错。 */
+const resolvedNoteId = computed(() =>
+  typeof props.noteId === 'number' &&
+  Number.isInteger(props.noteId) &&
+  props.noteId > 0
+    ? props.noteId
+    : null,
+);
 const draft = ref('');
 const input = ref<HTMLInputElement | null>(null);
 
@@ -113,6 +124,7 @@ const save = () => {
   <div class="page-card__meta">
     <span>{{ t('companion.sourcePrefix') }}{{ source || '—' }}</span>
     <StatusBadge :status="status" />
+    <NoteIdBadge v-if="resolvedNoteId !== null" :note-id="resolvedNoteId" />
   </div>
 </template>
 

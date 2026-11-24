@@ -1,15 +1,18 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { tapAlongApi } from '@/api/tap-along';
+import NoteIdBadge from '@/components/companion/PageCard/NoteIdBadge.vue';
 import AppButton from '@/components/ui/AppButton.vue';
 import NoteEditor from '@/renderer/note/NoteEditor.vue';
 import type { NoteDoc } from '@/shared/note-doc';
 import type { ImageCapabilityStatus } from '@/shared/providers';
 
-defineProps<{
+const props = defineProps<{
   doc: NoteDoc;
   imageCapability?: ImageCapabilityStatus;
+  /** 笔记 ID（`pages.id`）。新建态尚无 ID，故为可选。 */
+  noteId?: number;
 }>();
 
 const emit = defineEmits<{
@@ -20,6 +23,14 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const uploadingCount = ref(0);
+/** 只有真实存在且合法的 ID 才渲染徽标；无 ID 时既不占位也不报错。 */
+const resolvedNoteId = computed(() =>
+  typeof props.noteId === 'number' &&
+  Number.isInteger(props.noteId) &&
+  props.noteId > 0
+    ? props.noteId
+    : null,
+);
 
 const save = () => {
   if (uploadingCount.value > 0) {
@@ -31,6 +42,9 @@ const save = () => {
 </script>
 
 <template>
+  <div v-if="resolvedNoteId !== null" class="edit-meta">
+    <NoteIdBadge :note-id="resolvedNoteId" />
+  </div>
   <NoteEditor
     class="edit-area"
     :doc="doc"
@@ -57,6 +71,14 @@ const save = () => {
 </template>
 
 <style scoped>
+.edit-meta {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
 .edit-area {
   /* 卡片内部由父级 flex 分配高度：把编辑器自带的内部下限换成本调用点的
      下限，保留“正文区可被压缩、卡片不撑出会话列”的原有行为。 */

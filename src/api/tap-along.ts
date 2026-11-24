@@ -23,6 +23,7 @@ import {
   type NoteDoc,
 } from '@/shared/note-doc';
 import type { ExportBackupResult } from '@/shared/backup';
+import type { NoteExportResult } from '@/shared/note-export';
 import type { CreatePageImageResult } from '@/shared/images';
 import type {
   ContextThoughtsPayload,
@@ -316,6 +317,14 @@ export const tapAlongApi = {
 
     const response = await bridge.getPage(pageId);
     return response.ok && response.page ? toPageRecord(response.page) : null;
+  },
+
+  async exportNote(pageId: number): Promise<NoteExportResult> {
+    if (!bridge?.exportNote) {
+      return { ok: false, errorCode: 'EXPORT_FAILED' };
+    }
+
+    return bridge.exportNote({ pageId });
   },
 
   async listRecentPages(limit = 1): Promise<PageRecord[]> {

@@ -18,6 +18,10 @@ import {
   type RemovePageImageResult,
 } from './shared/images.ts';
 import { SHELL_CHANNELS, type OpenExternalResult } from './shared/shell.ts';
+import type {
+  NoteExportPayload,
+  NoteExportResult,
+} from './shared/note-export.ts';
 import {
   GUIDANCE_CHANNELS,
   type GuidanceRunPayload,
@@ -59,6 +63,8 @@ const tapAlongBridge: TapAlongBridge = {
   savePage: (payload: SavePagePayload) =>
     ipcRenderer.invoke(PAGE_CHANNELS.save, payload),
   getPage: (pageId: number) => ipcRenderer.invoke(PAGE_CHANNELS.get, pageId),
+  exportNote: (payload: NoteExportPayload): Promise<NoteExportResult> =>
+    ipcRenderer.invoke(PAGE_CHANNELS.export, payload),
   listContextThoughts: (
     payload: ContextThoughtsPayload,
   ): Promise<ContextThoughtsResult> =>

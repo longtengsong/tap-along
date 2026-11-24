@@ -21,6 +21,17 @@
     "privacyNotice": "Images may be sent to the current model provider. You can choose not to send them in settings.",
     "privacyDismiss": "Got it"
   },
+  "noteCard": {
+    "idLabel": "#{id}",
+    "copyId": "Copy ID",
+    "copyIdHint": "Click to copy this note's ID",
+    "copyForAi": "Copy for AI",
+    "copyForAiHint": "Copy the whole Markdown bundle to paste into any AI",
+    "copyingForAi": "Preparing…",
+    "copied": "Copied",
+    "fallbackTitle": "Copy this manually",
+    "fallbackHint": "The text is selected — press ⌘C (Ctrl+C on Windows) to copy."
+  },
   "newPage": {
     "title": "New thought",
     "bodyAria": "Thought",
@@ -190,7 +201,8 @@
     "retry": "Try again",
     "openModelSettings": "Open model settings",
     "unknown": "Something went wrong. Please try again.",
-    "exportFailed": "The export didn't finish. Try again or choose another location.",
+    "exportFailed": "The export didn't finish. Please try again.",
+    "exportTooLarge": "Too large: this note exports over 2 MiB, which this window can't copy. Export it with the command line tool instead.",
     "invalidNoteDoc": "The thought content is invalid. Try again.",
     "imageUploading": "The image is still uploading. Wait a moment before saving.",
     "imageInvalid": "This image format isn't supported.",

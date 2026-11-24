@@ -32,6 +32,7 @@ import { registerProviderHandlers } from './main/ipc/providers';
 import { registerSettingsHandlers } from './main/ipc/settings';
 import { registerTeacherHandlers } from './main/ipc/teacher';
 import { ImageStore } from './main/services/image-store';
+import { createNoteExportService } from './main/services/note-export';
 import { ImageCleanupService } from './main/services/image-cleanup';
 import { ImageContextService } from './main/services/image-context';
 import { ImageCapabilityService } from './main/services/image-capability';
@@ -379,6 +380,7 @@ if (!hasSingleInstanceLock) {
         guidanceService,
         titleService,
         imageStore,
+        createNoteExportService(database),
       );
       registerContextHandlers(ipcMain, pagesRepository);
       registerBackupHandlers(

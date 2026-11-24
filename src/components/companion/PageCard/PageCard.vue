@@ -66,6 +66,7 @@ watch(
       :title="page.title"
       :source="page.source"
       :status="page.status"
+      :note-id="page.id"
       :can-generate="canGenerateTitle && !page.editing"
       :generating="page.titleGenerating"
       :can-edit="canEditTitle && !page.editing"
@@ -80,6 +81,7 @@ watch(
     <PageCardEditMode
       v-if="page.editing && page.editDoc"
       :doc="page.editDoc"
+      :note-id="page.id"
       :image-capability="imageCapability"
       @update:doc="emit('update-edit-doc', $event)"
       @save="emit('saveEdit')"

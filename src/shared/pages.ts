@@ -1,5 +1,6 @@
 import type { AppErrorCode } from './errors.ts';
 import type { NoteDoc } from './note-doc.ts';
+import type { NoteExportPayload, NoteExportResult } from './note-export.ts';
 import type { BackupBridge } from './backup.ts';
 import type { ContextBridge } from './context.ts';
 import type { GuidanceBridge, GuidanceView } from './guidance.ts';
@@ -113,6 +114,7 @@ export interface PageClearAllResult {
 export const PAGE_CHANNELS = {
   save: 'pages:save',
   get: 'pages:get',
+  export: 'pages:export',
   list: 'pages:list',
   listClosed: 'pages:list-closed',
   append: 'pages:append',
@@ -266,6 +268,7 @@ export interface TapAlongBridge
     ShellBridge {
   savePage?: (payload: SavePagePayload) => Promise<PageOperationResult>;
   getPage?: (pageId: number) => Promise<PageOperationResult>;
+  exportNote?: (payload: NoteExportPayload) => Promise<NoteExportResult>;
   listPages?: (payload: ListPagesPayload) => Promise<PageListResult>;
   listClosedPages?: (payload: ListPagesPayload) => Promise<PageListResult>;
   editPage?: (payload: EditPagePayload) => Promise<PageOperationResult>;
