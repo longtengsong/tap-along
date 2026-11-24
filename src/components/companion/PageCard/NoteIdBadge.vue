@@ -177,17 +177,24 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 6px;
   min-width: 0;
+  /* 常驻可见的胶囊边界：75% ink-soft 混卡片底色 ≈ rgb(143,139,132)，
+     对 #fffefa 实测 3.36:1（WCAG 1.4.11 非文本 3:1 口径），
+     比原先只有 hover 才出现的 --line（1.30:1）稳定可辨。 */
+  --note-id-edge: color-mix(in srgb, var(--ink-soft) 75%, var(--paper-raised));
 }
 
 .note-id__badge,
 .note-id__ai {
-  padding: 1px 7px;
-  border: 1px solid transparent;
+  padding: 1px 8px;
+  border: 1px solid var(--note-id-edge);
   border-radius: 999px;
-  background: transparent;
-  color: var(--ink-ghost);
+  /* 极浅底色 + 细边框提可见度，仍是低层级信息，不抢标题。 */
+  background: var(--paper-deep);
+  /* 文字由 --ink-ghost(#c8c2b7, 1.76:1) 提到 --ink-soft(#69655d, 对卡片 5.75:1、
+     对本底色 5.10:1)，满足 WCAG AA 正文 4.5:1。 */
+  color: var(--ink-soft);
   font-family: var(--mono, ui-monospace, 'SFMono-Regular', monospace);
-  font-size: 10.5px;
+  font-size: 11.5px;
   line-height: 1.6;
   letter-spacing: 0.04em;
   cursor: pointer;
@@ -203,32 +210,38 @@ onBeforeUnmount(() => {
 
 .note-id__badge:hover,
 .note-id__ai:hover:not(:disabled) {
-  border-color: var(--line);
+  border-color: var(--moss);
   background: var(--paper);
+  /* moss 对 --paper 4.93:1、对卡片 5.10:1，hover 高亮不牺牲可读性。 */
   color: var(--moss);
 }
 
 .note-id__badge:focus-visible,
 .note-id__ai:focus-visible {
+  /* moss 对卡片底色 5.10:1，focus ring 对比度足够。 */
   outline: 2px solid var(--moss);
   outline-offset: 2px;
 }
 
 .note-id__ai:disabled {
-  opacity: 0.55;
+  /* 「正在整理…」：虚线边 + 常规底色表示暂不可点，文字保持 5.75:1，
+     不再用 opacity 0.55 把可读性一起压掉。 */
+  border-style: dashed;
+  background: var(--paper-raised);
   cursor: default;
 }
 
 .note-id__status {
   color: var(--moss);
-  font-size: 10.5px;
+  font-size: 11.5px;
+  font-weight: 600;
   letter-spacing: 0.04em;
 }
 
 .note-id__error {
   flex: 1 1 100%;
   color: #96645a;
-  font-size: 11px;
+  font-size: 11.5px;
   line-height: 1.6;
 }
 </style>
