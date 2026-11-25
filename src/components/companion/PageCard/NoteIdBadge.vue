@@ -6,9 +6,45 @@ import NoteIdCopyFallback from './NoteIdCopyFallback.vue';
 import { ERROR_MESSAGE_KEYS } from '@/shared/errors';
 
 /**
+ * 固定附加在导出材料之后的「提示词审计员」工作指令。
+ *
+ * 材料在前、指令在后：模板首句「上文是……」预设了这个顺序。它是一段固定
+ * 的中文工作指令，不随界面语言变化，因此不放进 i18n；内容由用户逐字指定，
+ * 改一个字都可能让网页端 AI 偏离期望的输出结构，调整前请先确认真实需求。
+ */
+const AUDITOR_PROMPT = `你是一名提示词审计员。上文是我从一款伴读应用导出的完整材料：笔记、全部对话，
+以及每一轮模型实际收到的 system/user 消息原文。你的任务不是泛泛点评，
+而是产出一份「提示词修改提案」，供另一个负责改代码的 AI 直接执行。
+
+对每条发现，输出一个「## 提案 N」块，含以下六个字段，缺一不可：
+
+- 锚点原文：逐字引用你建议修改的 prompt 片段（≤3 行，必须与导出中出现的
+  原文一字不差；改代码的 AI 靠它精确定位）
+- 所属提示词：从这些里选——reading companion 主提示词 / 语言策略 / 注入防护 /
+  guidance 规划步 / research 回答；都不属于就写「未知-新增」
+- 问题证据：引用具体轮次（如「轮次 4 的模型回复……」）说明该提示词导致了
+  什么不理想行为；没有对话证据的猜测不要提
+- 建议文本：修改后的完整片段（逐字，可直接整体替换锚点原文）
+- 预期变化：改后对话应有什么可观察的不同（1–2 句）
+- 置信度：高 / 中 / 低（低 = 需要更多笔记样本佐证）
+
+硬约束：
+1. 只基于导出材料中的证据；不要想象导出里没出现的行为或界面
+2. 一次最多 5 条提案，按置信度从高到低排序；证据不足就只输出「无提案」
+3. 不得提议改变产品定位（伴读不代答、先实质回应再至多一问、单问句收尾、
+   不代写笔记）——除非证据表明该规则本身是问题根源，且要在提案里显式说明
+   「这是定位级变更」
+4. 不要输出代码、diff、文件路径；只输出上述字段
+5. 全程使用导出材料的主要语言`;
+
+/** 材料与指令之间恰好一个 Markdown 分隔线（前后各一个空行）。 */
+const AUDITOR_SUFFIX = `\n\n---\n\n${AUDITOR_PROMPT}`;
+
+/**
  * 笔记 ID 徽标 + 两种复制动作（设计 D4 的 UI 出口）：
  * - 点 `#<id>`：只复制 ID 数字本身（不带 `#`、空格、换行）；
- * - 点「复制给 AI 分析」：复制 IPC 回传的 Markdown（缺失时退化为 JSON）。
+ * - 点「复制给 AI 分析」：复制 IPC 回传的 Markdown（缺失时退化为 JSON），
+ *   并在末尾附加固定的提示词审计指令。
  *
  * 剪贴板策略（D4 / D9）：优先 `navigator.clipboard.writeText`，
  * 被拒/不可用时退化为隐藏 textarea + `document.execCommand('copy')`；
@@ -103,10 +139,12 @@ const copyForAi = async () => {
       return;
     }
 
-    const text =
+    const material =
       typeof result.markdown === 'string' && result.markdown.trim()
         ? result.markdown
         : JSON.stringify(result.bundle);
+    // 唯一的拼接点：材料 + 分隔 + 指令，正常复制与降级覆盖层共用这份 text。
+    const text = `${material}${AUDITOR_SUFFIX}`;
 
     if (await writeClipboard(text)) {
       flash('ai');

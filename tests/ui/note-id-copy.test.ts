@@ -10,7 +10,8 @@ import { renderNoteExportMarkdown } from '../../src/main/note-export/render-mark
  * 覆盖「按 ID 导出」的 UI 出口（设计 D4/D8 第 6 条）：
  * 卡片头与编辑态各两处入口 —— 点 `#id` 只复制 ID；「复制给 AI 分析」复制
  * 由核心 `render-markdown.mjs` 真实渲染出的 Markdown（这里直接调用核心，
- * 确保断言的是真 Markdown 而不是测试里另写一份镜像）。
+ * 确保断言的是真 Markdown 而不是测试里另写一份镜像），并在末尾附加固定的
+ * 「提示词审计员」指令：`材料 + '\n\n---\n\n' + 指令`。
  */
 
 const { exportNoteMock } = vi.hoisted(() => ({ exportNoteMock: vi.fn() }));
@@ -78,6 +79,48 @@ const fixtureMarkdown = () =>
   renderNoteExportMarkdown(
     fixtureBundle() as unknown as Record<string, unknown>,
   );
+
+/**
+ * 「复制给 AI 分析」固定的拼接规则：材料在前、指令在后，中间恰好一条
+ * `---` 分隔线。这里不复刻整份指令（组件内是私有常量，外部拿不到），
+ * 只按结构 + 六字段锚点做断言，避免测试里出现会漂移的镜像文本。
+ */
+const AUDITOR_SEPARATOR = '\n\n---\n\n';
+
+const AUDITOR_FIELD_MARKERS = [
+  '你是一名提示词审计员',
+  '「提示词修改提案」',
+  '「## 提案 N」',
+  '- 锚点原文',
+  '- 所属提示词',
+  '- 问题证据',
+  '- 建议文本',
+  '- 预期变化',
+  '- 置信度：高 / 中 / 低',
+  '硬约束：',
+  '一次最多 5 条提案',
+  '不得提议改变产品定位',
+  '这是定位级变更',
+  '不要输出代码、diff、文件路径',
+  '全程使用导出材料的主要语言',
+];
+
+/** 断言 `copied` === 材料 + 分隔 + 指令，且指令字段齐全。 */
+const expectCopyForAi = (copied: string, material: string) => {
+  const parts = copied.split(AUDITOR_SEPARATOR);
+
+  expect(parts).toHaveLength(2);
+  expect(parts[0]).toBe(material);
+  expect(copied.startsWith(material)).toBe(true);
+
+  const instruction = parts[1] ?? '';
+
+  expect(instruction.length).toBeGreaterThan(0);
+
+  for (const marker of AUDITOR_FIELD_MARKERS) {
+    expect(instruction, `指令应包含「${marker}」`).toContain(marker);
+  }
+};
 
 /** 用可控的 `navigator.clipboard` 替身；返回 writeText spy。 */
 const stubClipboard = (
@@ -147,7 +190,7 @@ describe('笔记 ID 的复制入口', () => {
     expect(wrapper.text()).toContain('已复制');
   });
 
-  it('阅读态「复制给 AI 分析」应复制核心渲染的 Markdown（含 ID/标题/正文/全部对话）', async () => {
+  it('阅读态「复制给 AI 分析」应复制核心渲染的 Markdown 并附加审计指令', async () => {
     const writeText = stubClipboard();
     const markdown = fixtureMarkdown();
     exportNoteMock.mockResolvedValue({
@@ -164,10 +207,15 @@ describe('笔记 ID 的复制入口', () => {
     expect(writeText).toHaveBeenCalledTimes(1);
 
     const copied = writeText.mock.calls[0][0];
-    expect(copied).toBe(markdown);
-    expect(copied).toContain('# 注意力是稀缺资源');
+    expectCopyForAi(copied, markdown);
+    // 材料保持核心原文：以 `# ` 标题开头，内容与核心渲染一致。
+    expect(copied.startsWith('# 注意力是稀缺资源')).toBe(true);
     expect(copied).toContain('笔记 ID：12');
     expect(copied).toContain('注意力是稀缺资源。');
+    // 分隔线恰好一条，指令在材料之后。
+    expect(copied.split(AUDITOR_SEPARATOR)).toHaveLength(2);
+    expect(copied.indexOf('提示词审计员')).toBeGreaterThan(markdown.length);
+    expect(copied).toContain('## 提案 N');
   });
 
   it('编辑态应同样提供两处入口，行为与阅读态一致', async () => {
@@ -188,7 +236,7 @@ describe('笔记 ID 的复制入口', () => {
 
     await wrapper.find('.note-id__ai').trigger('click');
     await flushPromises();
-    expect(writeText).toHaveBeenLastCalledWith(markdown);
+    expectCopyForAi(writeText.mock.calls[1][0], markdown);
     expect(writeText).toHaveBeenCalledTimes(2);
 
     wrapper.unmount();
@@ -238,7 +286,7 @@ describe('笔记 ID 的复制入口', () => {
     edit.unmount();
   });
 
-  it('markdown 缺失时应退化为 JSON 字符串', async () => {
+  it('markdown 缺失时应退化为 JSON 字符串，并同样附加审计指令', async () => {
     const writeText = stubClipboard();
     const bundle = fixtureBundle();
     exportNoteMock.mockResolvedValue({ ok: true, bundle });
@@ -247,7 +295,9 @@ describe('笔记 ID 的复制入口', () => {
     await wrapper.find('.note-id__ai').trigger('click');
     await flushPromises();
 
-    expect(writeText).toHaveBeenCalledWith(JSON.stringify(bundle));
+    const copied = writeText.mock.calls[0][0];
+    expectCopyForAi(copied, JSON.stringify(bundle));
+    expect(copied).toContain('提示词审计员');
   });
 
   it('剪贴板被拒时应退化为隐藏 textarea + execCommand', async () => {
@@ -297,7 +347,7 @@ describe('笔记 ID 的复制入口', () => {
     wrapper.unmount();
   });
 
-  it('复制给 AI 的两级剪贴板都失败时，覆盖层应装着同一份 Markdown', async () => {
+  it('复制给 AI 的两级剪贴板都失败时，覆盖层应装着拼接后的完整内容', async () => {
     stubClipboard(async () => {
       throw new Error('denied');
     });
@@ -316,8 +366,11 @@ describe('笔记 ID 的复制入口', () => {
     const textarea = document.querySelector<HTMLTextAreaElement>(
       '.copy-fallback__text',
     );
-    expect(textarea?.value).toBe(markdown);
-    expect(textarea?.value).toContain('笔记 ID：12');
+    expect(textarea).not.toBeNull();
+
+    const value = textarea?.value ?? '';
+    expectCopyForAi(value, markdown);
+    expect(value).toContain('笔记 ID：12');
 
     wrapper.unmount();
   });
