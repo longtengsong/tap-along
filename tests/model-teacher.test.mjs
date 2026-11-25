@@ -497,7 +497,7 @@ test('联网回答也应带上引导旧念头和另记页背景', () => {
   assert.ok(serialized.includes('related_notes'));
   assert.match(serialized, /系统的结构决定行为/);
   assert.match(serialized, /另记页里的正文/);
-  assert.match(serialized, /not web sources/);
+  assert.match(serialized, /never cite the notes as sources/);
   assert.match(serialized, /web_source/);
 });
 

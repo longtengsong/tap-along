@@ -76,7 +76,7 @@ test('research prompt 应把会话背景放在来源之前，并声明不是 web
   });
 
   assert.equal(messages[0].role, 'system');
-  assert.match(messages[0].content, /not web sources/);
+  assert.match(messages[0].content, /never cite the notes as sources/);
   assert.deepEqual(messages[1], background[0]);
   assert.match(JSON.stringify(messages.at(-1)), /web_evidence/);
 });
