@@ -277,6 +277,8 @@ test('多层页叠应在后续请求中持续携带后代正文且不发送讨�
   repository.completeTeacherTurn(pageC.id, 'C 老师讨论秘密？', false, 'c-user');
   repository.closePage(pageC.id, 'close-lineage-c');
   repository.closePage(pageB.id, 'close-lineage-b');
+  // 与 A 无亲缘、未合上的最近页：它是唯一不在 compressedPages 里的兜底候选。
+  const pageD = repository.create('D 的正文。', 'D 公开来源');
 
   const resume = service.startResume(
     {
@@ -335,8 +337,37 @@ test('多层页叠应在后续请求中持续携带后代正文且不发送讨�
     assert.doesNotMatch(serialized, /B 老师讨论秘密/);
     assert.doesNotMatch(serialized, /C 用户讨论秘密/);
     assert.doesNotMatch(serialized, /C 老师讨论秘密/);
-    assert.doesNotMatch(serialized, /B 来源秘密/);
-    assert.doesNotMatch(serialized, /C 来源秘密/);
+    // 普通问答在 guidance 建议为空时按设计注入最近笔记兜底，兜底块与
+    // 会话背景一样携带最近页的标题与出处；出处仍不得经压缩上下文或其余分支泄露。
+    const withoutFallback = requestBody.messages.filter(
+      (message) => !message.content.includes('purpose="recent_notes_fallback"'),
+    );
+
+    assert.doesNotMatch(JSON.stringify(withoutFallback), /B 来源秘密/);
+    assert.doesNotMatch(JSON.stringify(withoutFallback), /C 来源秘密/);
+    assert.equal(
+      requestBody.messages.filter((message) =>
+        message.content.includes('purpose="recent_notes_fallback"'),
+      ).length,
+      requestBody === requestBodies[1] ? 1 : 0,
+      '仅普通问答注入兜底；research/resume/maintenance 分支不注入',
+    );
+    if (requestBody === requestBodies[1]) {
+      // 跨块去重：B/C 已作为 closed_context 注入，兜底只含未注入过的最近页 D。
+      const fallbackMessage = requestBody.messages.find((message) =>
+        message.content.includes('purpose="recent_notes_fallback"'),
+      );
+
+      assert.ok(
+        fallbackMessage.content.includes(`<related_note id="${pageD.id}">`),
+      );
+      assert.ok(
+        !fallbackMessage.content.includes(`<related_note id="${pageB.id}">`),
+      );
+      assert.ok(
+        !fallbackMessage.content.includes(`<related_note id="${pageC.id}">`),
+      );
+    }
     assert.equal(
       requestBody.messages.filter(
         (message) =>

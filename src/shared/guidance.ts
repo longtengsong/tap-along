@@ -12,6 +12,11 @@ export type GuidanceStatus = (typeof GUIDANCE_STATUSES)[number];
 
 export const GUIDANCE_RELATED_NOTE_EXCERPT_LIMIT = 1200;
 
+/**
+ * 教学轮次历史兜底：guidance 建议为空时注入的最近笔记条数上限。
+ */
+export const TEACHER_RECENT_NOTES_FALLBACK_LIMIT = 5;
+
 export interface GuidanceRelatedNote {
   pageId: number;
   title: string;

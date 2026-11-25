@@ -19,9 +19,15 @@ import {
   hasCloseIntent,
 } from '../../shared/close-intent.ts';
 import { translateFixedMessage } from '../../i18n/fixed-messages.ts';
-import type { PagesRepository } from '../db/pages.ts';
+import type { PagesRepository, RetrievalPage } from '../db/pages.ts';
 import type { CompressedPagePrompt } from '../prompts/index.ts';
+import { hasGuidanceSessionNotes } from '../prompts/teacher-context.ts';
 import type { ResearchEvidence } from '../../shared/search.ts';
+import {
+  GUIDANCE_RELATED_NOTE_EXCERPT_LIMIT,
+  TEACHER_RECENT_NOTES_FALLBACK_LIMIT,
+  type GuidanceRelatedNote,
+} from '../../shared/guidance.ts';
 import {
   getTeacherFailureCode,
   ProviderRequestError,
@@ -40,6 +46,8 @@ export interface TeacherGeneratorInput {
   compressedPages?: CompressedPagePrompt[];
   maintenanceKind?: 'edit' | 'append';
   research?: ResearchEvidence[];
+  /** guidance 建议为空时的最近笔记兜底；由服务层取数后传入。 */
+  recentNotes?: GuidanceRelatedNote[];
   signal?: AbortSignal;
 }
 
@@ -70,7 +78,9 @@ type TeacherRepository = Pick<
   Partial<
     Pick<
       PagesRepository,
-      'listClosedDescendantBodies' | 'completeResearchAnswer'
+      | 'listClosedDescendantBodies'
+      | 'listRecentPagesForRetrieval'
+      | 'completeResearchAnswer'
     >
   >;
 
@@ -85,6 +95,46 @@ const throwIfCancelled = (signal: AbortSignal) => {
 
 const shouldSuggestClose = (page: PageSnapshot, userText: string) =>
   hasCloseIntent(userText) || page.teachingRoundCount >= CLOSE_ROUND_LIMIT;
+
+/**
+ * 把最近页映射成教学轮次的兜底笔记：纯函数，无 db 运行时依赖。
+ * 按传入顺序（数据库最近顺序）取前 limit 条，跳过排除集合命中的页
+ * （如已作为 closed_context 注入时间线的 compressedPages，避免同一正文
+ * 两次进提示词）、过滤正文空白的项并按页去重；
+ * 截断口径与 guidance 写入端一致（正文 trim 后截到摘录上限）。
+ */
+export const toRecentFallbackNotes = (
+  pages: RetrievalPage[],
+  limit = TEACHER_RECENT_NOTES_FALLBACK_LIMIT,
+  excludePageIds: ReadonlySet<number> = new Set(),
+): GuidanceRelatedNote[] => {
+  const notes: GuidanceRelatedNote[] = [];
+  const seen = new Set<number>();
+
+  for (const page of pages) {
+    if (notes.length >= limit) {
+      break;
+    }
+
+    const excerpt = page.body
+      .trim()
+      .slice(0, GUIDANCE_RELATED_NOTE_EXCERPT_LIMIT);
+
+    if (excludePageIds.has(page.id) || seen.has(page.id) || !excerpt) {
+      continue;
+    }
+
+    seen.add(page.id);
+    notes.push({
+      pageId: page.id,
+      title: page.title,
+      source: page.source,
+      excerpt,
+    });
+  }
+
+  return notes;
+};
 
 const parseTeacherCancelPayload = (
   payload: unknown,
@@ -1033,6 +1083,31 @@ export class TeacherService {
       );
     }
 
+    // 兜底是增益上下文：guidance 建议为空时才取最近笔记，取数失败软失败
+    // （记日志、本轮照常），区别于 compressedPages 的硬失败。
+    let recentNotes: GuidanceRelatedNote[] | undefined;
+
+    if (!hasGuidanceSessionNotes(page)) {
+      // 已作为 closed_context 注入时间线的页不再进兜底，避免同一正文
+      // 两次进提示词；compressedPages 不可用时集合为空，排除自然不生效。
+      const compressedPageIds = new Set(
+        compressedPages.map((compressedPage) => compressedPage.pageId),
+      );
+
+      try {
+        recentNotes = toRecentFallbackNotes(
+          this.repository.listRecentPagesForRetrieval?.(
+            input.pageId,
+            TEACHER_RECENT_NOTES_FALLBACK_LIMIT,
+          ) ?? [],
+          TEACHER_RECENT_NOTES_FALLBACK_LIMIT,
+          compressedPageIds,
+        );
+      } catch (error) {
+        console.error('读取最近笔记兜底失败：', error);
+      }
+    }
+
     try {
       throwIfCancelled(signal);
       for await (const chunk of this.generate({
@@ -1041,6 +1116,7 @@ export class TeacherService {
         userText: input.userText,
         replyLanguage,
         compressedPages,
+        ...(recentNotes?.length ? { recentNotes } : {}),
         signal,
       })) {
         throwIfCancelled(signal);

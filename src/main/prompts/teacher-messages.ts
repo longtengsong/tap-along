@@ -1,12 +1,14 @@
 import type { PageSnapshot } from '../../shared/pages.ts';
 import type { ResearchEvidence } from '../../shared/search.ts';
 import type { PromptCatalogValues } from '../../shared/prompts.ts';
+import type { GuidanceRelatedNote } from '../../shared/guidance.ts';
 import { PROMPT_CATALOG } from './catalog.ts';
 import { buildResearchMessages } from './research.ts';
 import {
   buildCompressedPageContext,
   buildCurrentPageContext,
   buildPageImagesMessage,
+  buildRecentNotesFallbackContext,
   buildSessionNotesContext,
   buildResumePageContext,
   toPageMessages,
@@ -22,6 +24,8 @@ export interface TeacherPromptInput {
   compressedPages?: CompressedPagePrompt[];
   maintenanceKind?: 'edit' | 'append';
   research?: ResearchEvidence[];
+  /** guidance 建议为空时的最近笔记兜底；会话背景非空时整体忽略。 */
+  recentNotes?: GuidanceRelatedNote[];
 }
 
 const normalizeCompressedPages = (pages: CompressedPagePrompt[]) => {
@@ -54,6 +58,14 @@ const buildSessionNotes = (page: PageSnapshot): ChatMessage[] => {
   return notes ? [notes] : [];
 };
 
+const buildRecentNotesFallback = (
+  notes?: GuidanceRelatedNote[],
+): ChatMessage[] => {
+  const context = notes ? buildRecentNotesFallbackContext(notes) : undefined;
+
+  return context ? [context] : [];
+};
+
 const buildCompressedContextPolicy = (
   pages: CompressedPagePrompt[],
   promptCatalog: PromptCatalogValues,
@@ -84,7 +96,7 @@ const buildTimeline = (
   );
 
 export const buildTeacherMessages = (
-  { page, userText, compressedPages = [] }: TeacherPromptInput,
+  { page, userText, compressedPages = [], recentNotes }: TeacherPromptInput,
   promptCatalog: PromptCatalogValues = PROMPT_CATALOG,
 ): ChatMessage[] => {
   const normalizedCompressedPages = normalizeCompressedPages(compressedPages);
@@ -93,6 +105,7 @@ export const buildTeacherMessages = (
     lastHistoryMessage?.role === 'user' &&
     lastHistoryMessage.content === userText;
   const currentPageImages = buildPageImagesMessage(page, 'the current note');
+  const sessionNotes = buildSessionNotes(page);
   const messages: ChatMessage[] = [
     ...toSystemMessage(promptCatalog.teacher.system),
     ...toSystemMessage(promptCatalog.teacher.languagePolicy),
@@ -100,7 +113,8 @@ export const buildTeacherMessages = (
     ...buildCompressedContextPolicy(normalizedCompressedPages, promptCatalog),
     ...toSystemMessage(buildCurrentPageContext(page, promptCatalog)),
     ...(currentPageImages ? [currentPageImages] : []),
-    ...buildSessionNotes(page),
+    ...sessionNotes,
+    ...(sessionNotes.length === 0 ? buildRecentNotesFallback(recentNotes) : []),
     // 最新提问已落盘时保留在最后，无锚点的老上下文插在它之前。
     ...buildTimeline(page, normalizedCompressedPages, promptCatalog, {
       trailingPlacement: userTextInHistory ? 'beforeLastMessage' : 'end',
