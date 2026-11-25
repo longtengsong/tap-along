@@ -46,7 +46,7 @@ test('保存页边时应校验正文并清理出处', () => {
       body: '注意力像带宽。',
       source: '课程',
       openingMessage: {
-        text: '你写的“注意力像带宽”是指什么？能再具体说说吗？',
+        text: '你写的“注意力像带宽”，能结合一个具体例子再展开说说吗？',
         requestId: 'opening',
       },
       parentPageId: 9,

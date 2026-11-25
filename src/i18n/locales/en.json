@@ -146,7 +146,7 @@
     "suggestCloseInTalk": "Nothing more to ask for now. If it feels complete, pause here.",
     "suggestCloseAfterMaintain": "This thought changed. I looked again, and there's nothing to add this round. You decide whether to pause here.",
     "userClosed": "Alright, let's pause this thought here.",
-    "firstQuestion": "When you wrote \"{keyword}\", what did you mean? Could you say a bit more?",
+    "firstQuestion": "You wrote \"{keyword}\" — could you expand on it with a concrete example?",
     "followUp": "If that's what you mean, who decides \"{keyword}\"? Is it {optionA}, or {optionB}?",
     "attentionAllocation": "After that allocation, where does the remaining attention go?",
     "counterExample": "You said \"{keyword}\" — can you think of a counterexample?",

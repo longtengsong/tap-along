@@ -146,7 +146,7 @@
     "suggestCloseInTalk": "暂时没有要再追问的了。如果你觉得可以了，先想到这就行。",
     "suggestCloseAfterMaintain": "这个念头更新了。我看了一下，这轮没有需要再聊的。你决定要不要先想到这。",
     "userClosed": "好，这个念头先想到这儿。",
-    "firstQuestion": "你写的“{keyword}”是指什么？能再具体说说吗？",
+    "firstQuestion": "你写的“{keyword}”，能结合一个具体例子再展开说说吗？",
     "followUp": "如果按你说的，“{keyword}”由谁决定？是{optionA}，还是{optionB}？",
     "attentionAllocation": "那分配完之后，剩下的注意力去了哪里？",
     "counterExample": "你说“{keyword}”，有反例吗？",

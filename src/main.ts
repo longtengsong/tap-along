@@ -345,6 +345,8 @@ if (!hasSingleInstanceLock) {
         createGuidancePlanner({
           configService: providerService,
           completion: modelGateway,
+          // inspector 仅被 completion 缺省时的兜底分支（guidance-planner.ts:53-60）消费；生产主路径由 modelGateway 内部同一实例记录，并非双记录通道。
+          inspector: teacherRequestInspector,
         }),
       );
       const searchConfigService = new SearchConfigService(

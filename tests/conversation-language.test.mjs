@@ -39,6 +39,48 @@ test('关键词提取应保留各语言的自然词序', () => {
   );
 });
 
+test('中文关键词应截取首个完整短句而不是前六个字', () => {
+  // #54 真实案例：首句第一个短句完整保留（19 字），不在词中间截断
+  assert.equal(
+    extractContentKeyword(
+      '反馈其实是系统中各种要素之间的相互关联，是构成系统的信息要件。因为种种原因，反馈有可能会失效。',
+    ),
+    '反馈其实是系统中各种要素之间的相互关联',
+  );
+  // 首个短句超过 24 字符时截断到 24
+  assert.equal(
+    extractContentKeyword(
+      '系统思考的第一课是看清反馈回路如何在时间延迟中塑造行为，值得反复琢磨。',
+    ),
+    '系统思考的第一课是看清反馈回路如何在时间延迟中塑',
+  );
+  // 守护 lstrip 语义：前导分隔标点先剥离再取首段，防中间态（无剥前导标点的 split+slice24）回归为默认词；
+  // 对 HEAD 旧码（去标点后取前六字）中性——新旧树咬合由下方引号/心流/emoji 用例承担
+  assert.equal(extractContentKeyword('，这个问题很难。'), '这个问题很难');
+  assert.equal(
+    extractContentKeyword('“引号开头也算分隔”后面的内容'),
+    '引号开头也算分隔',
+  );
+  assert.equal(extractContentKeyword('“心流”是一种状态'), '心流');
+  // 空串 / 纯标点时仍回退默认关键词
+  assert.equal(extractContentKeyword(''), '这一点');
+  assert.equal(extractContentKeyword('？！'), '这一点');
+  // emoji 位于第 24 个码点时完整保留，不产生孤立代理对（旧树按 UTF-16 截断必 FAIL）
+  assert.equal(
+    extractContentKeyword('汉'.repeat(23) + '😀' + '后文'),
+    '汉'.repeat(23) + '😀',
+  );
+  // 超出 24 码点的 emoji 干净丢弃，无代理对残片
+  const cleanDrop = extractContentKeyword('汉'.repeat(24) + '😀');
+  assert.equal(cleanDrop, '汉'.repeat(24));
+  assert.doesNotMatch(cleanDrop, /[\uD800-\uDFFF]/);
+  // 英文按词截取的行为保持不变
+  assert.equal(
+    extractContentKeyword('Attention is a limited resource.', 'en'),
+    'Attention is a limited resource',
+  );
+});
+
 test('真实模型 Prompt 应要求跟随最新用户语言并中文优先', () => {
   assert.match(PROMPT_CATALOG.teacher.system, /respond substantively/);
   assert.match(

@@ -864,8 +864,9 @@
 
       function extractKeyword(body) {
         const firstLine = (body || "").split("\n")[0].trim();
-        const clean = firstLine.replace(/[，。、；：""''？！\s]/g, "");
-        return clean.slice(0, 6) || "这页";
+        const stripped = firstLine.replace(/^[，。、；：""''？！\s]+/, "");
+        const clause = stripped.split(/[，。、；：""''？！]/, 1)[0].trim();
+        return Array.from(clause).slice(0, 24).join("") || "这一点";
       }
 
       function scrollToBottom() {
@@ -881,7 +882,7 @@
       function teacherQuestion(page) {
         const kw = extractKeyword(page.body);
         const lines = [
-          `你写的"${kw}"是指什么？能再具体说说吗？`,
+          `你写的“${kw}”，能结合一个具体例子再展开说说吗？`,
           `如果按你说的，"${kw}"由谁决定？是任务牵引，还是你主动分配？`,
           `那分配完之后，剩下的注意力去了哪里？`,
           `你说"${kw}"，有反例吗？`,

@@ -1041,11 +1041,11 @@ test('首条老师叩问应跟随笔记正文语言', () => {
   );
   assert.match(
     createOpeningTeacherMessage('Attention is a limited resource.'),
-    /When you wrote "Attention is a limited resource"/,
+    /You wrote "Attention is a limited resource"/,
   );
   assert.match(
     createOpeningTeacherMessage('注意 attention 是有限的。'),
-    /你写的“注意atte”/,
+    /你写的“注意 attention 是有限的”/,
   );
 });
 

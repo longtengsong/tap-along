@@ -13,7 +13,7 @@ const page = (overrides = {}) => ({
   messages: [
     {
       role: 'teacher',
-      text: '你写的“注意力”是指什么？',
+      text: '你写的“注意力是一种有限资源”，能结合一个具体例子再展开说说吗？',
       requestId: 'opening',
     },
   ],
@@ -423,7 +423,7 @@ test('服务与真实仓储应完成一次引导闭环', async (t) => {
   const repository = new PagesRepository(db);
   const related = repository.create('注意力需要主动分配。', '课程');
   const current = repository.create('注意力是一种有限资源。', '课程', {
-    text: '你写的“注意力”是指什么？',
+    text: '你写的“注意力是一种有限资源”，能结合一个具体例子再展开说说吗？',
     requestId: 'opening',
   });
   const emitted = [];

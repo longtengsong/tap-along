@@ -492,3 +492,47 @@ test('建议数组缺失时不应误判为有接点', async () => {
   assert.deepEqual(result.suggestions, []);
   assert.equal(result.reason, '只是一条记录。');
 });
+
+test('inspector 接线：completion 缺省时经兜底链把 guidance 请求记录给 inspector，缺省不传不报错', async (t) => {
+  await t.test('缺省不传 inspector 应正常完成', async () => {
+    const { planner } = createPlanner({
+      responses: [contentResponse(jsonContent(validDecision))],
+    });
+
+    assert.deepEqual(await planner.plan({ page, candidates }), validDecision);
+  });
+
+  // 该子测试构造的是非生产形状：未传 completion，走 fetchImpl 驱动的兜底 structured-completion，
+  // 生产主路径（completion=modelGateway）由 gateway 内部同一 inspector 实例记录，不经此处。
+  await t.test(
+    'completion 缺省走兜底链时，应把 guidance 请求记录给 inspector',
+    async () => {
+      const records = [];
+      const inspector = {
+        recordSent: (input) => records.push(['sent', input]),
+        recordCompleted: (requestId, input) =>
+          records.push(['completed', requestId, input]),
+        recordFailed: (requestId, errorCode, latencyMs) =>
+          records.push(['failed', requestId, errorCode, latencyMs]),
+      };
+      const planner = createGuidancePlanner({
+        configService: { resolveActive: async () => ({ ok: true, config }) },
+        inspector,
+        fetchImpl: async () => ({
+          ok: true,
+          status: 200,
+          json: async () => contentResponse(jsonContent(validDecision)),
+        }),
+      });
+      const requestId = 'guidance-1-inspector';
+      const result = await planner.plan({ page, candidates, requestId });
+
+      assert.deepEqual(result, validDecision);
+      const sent = records.filter(([kind]) => kind === 'sent');
+      assert.equal(sent.length, 1);
+      assert.equal(sent[0][1].requestId, requestId);
+      assert.equal(sent[0][1].model, config.model);
+      assert.match(JSON.stringify(sent[0][1].messages), /注意力与任务/);
+    },
+  );
+});

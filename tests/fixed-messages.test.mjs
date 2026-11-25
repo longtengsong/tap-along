@@ -44,6 +44,6 @@ test('补一句老师回应应支持中英文嵌套占位符', () => {
 test('缺失的插值参数应保留占位符以暴露错误', () => {
   assert.equal(
     translateFixedMessage('en', 'teacherFallback.firstQuestion'),
-    'When you wrote "{keyword}", what did you mean? Could you say a bit more?',
+    'You wrote "{keyword}" — could you expand on it with a concrete example?',
   );
 });

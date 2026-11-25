@@ -72,7 +72,7 @@ export const extractContentKeyword = (
     );
   }
 
-  return (
-    firstLine.replace(/[，。、；：“”‘’？！\s]/g, '').slice(0, 6) || '这一点'
-  );
+  const stripped = firstLine.replace(/^[，。、；：“”‘’？！\s]+/, '');
+  const clause = stripped.split(/[，。、；：“”‘’？！]/, 1)[0]?.trim() ?? '';
+  return Array.from(clause).slice(0, 24).join('') || '这一点';
 };

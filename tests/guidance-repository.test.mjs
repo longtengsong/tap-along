@@ -15,7 +15,7 @@ import { parseGuidanceView } from '../src/shared/guidance.ts';
 const hash = (body) => createHash('sha256').update(body).digest('hex');
 
 const opening = {
-  text: '你写的“注意力”是指什么？',
+  text: '你写的“注意力是有限资源”，能结合一个具体例子再展开说说吗？',
   requestId: 'opening',
 };
 
