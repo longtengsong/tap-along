@@ -179,6 +179,8 @@
     "providerNetworkError": "Could not reach the model service. Check the network and base URL.",
     "providerTimeout": "The model service timed out. Try again.",
     "providerRequestFailed": "The model service could not complete this request. Check the provider settings or try again.",
+    "providerOutputTruncated": "The model output was cut off by the output limit before any reply. Try again or use another model.",
+    "providerEmptyResponse": "The model returned no reply. Try again or use another model.",
     "providerTestFailed": "The model connection test failed.",
     "developerModeRequired": "Turn on developer mode first.",
     "invalidPromptProfile": "The prompt configuration is invalid. Check its fields and JSON structure.",

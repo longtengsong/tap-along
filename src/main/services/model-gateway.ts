@@ -74,6 +74,11 @@ interface ChatCompletionChunk {
   error?: unknown;
 }
 
+interface ChatCompletionChoice {
+  message?: { content?: unknown };
+  finish_reason?: unknown;
+}
+
 const readContent = (payload: unknown): string => {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     throw new ProviderRequestError('PROVIDER_REQUEST_FAILED');
@@ -85,10 +90,18 @@ const readContent = (payload: unknown): string => {
     throw new ProviderRequestError('PROVIDER_REQUEST_FAILED');
   }
 
-  const content = choices[0]?.message?.content;
+  const choice = choices[0] as ChatCompletionChoice | undefined;
+  const content = choice?.message?.content;
 
   if (typeof content !== 'string' || !content.trim()) {
-    throw new ProviderRequestError('PROVIDER_REQUEST_FAILED');
+    // 只有「没有正文」时才让 finish_reason 参与错误分类：思考型模型会把
+    // 输出预算先用完，正文为空且 finish_reason 为 length；content 非空的
+    // 截断（对话长回复顶到上限）必须照常返回，不能在这里抛错。
+    throw new ProviderRequestError(
+      choice?.finish_reason === 'length'
+        ? 'PROVIDER_OUTPUT_TRUNCATED'
+        : 'PROVIDER_EMPTY_RESPONSE',
+    );
   }
 
   return content.trim();

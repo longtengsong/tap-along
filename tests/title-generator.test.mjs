@@ -4,6 +4,7 @@ import {
   MAX_TITLE_LENGTH,
   ModelTitleGenerator,
   normalizeTitle,
+  TITLE_MAX_TOKENS,
 } from '../src/main/services/title-generator.ts';
 import {
   buildTitleMessages,
@@ -64,7 +65,26 @@ test('标题生成器应返回规范化后的模型输出', async () => {
   assert.equal(await generator.generate('注意力像带宽。'), '注意力像带宽');
   assert.equal(calls.length, 1);
   assert.equal(calls[0].messages[0].content, TITLE_SYSTEM_PROMPT);
-  assert.equal(calls[0].options.maxTokens, 64);
+  assert.equal(calls[0].options.maxTokens, TITLE_MAX_TOKENS);
+});
+
+test('标题生成器应为思考型模型预留输出余量并传入 requestId', async () => {
+  const calls = [];
+  const generator = new ModelTitleGenerator({
+    async complete(messages, options) {
+      calls.push({ messages, options });
+      return '注意力像带宽';
+    },
+  });
+
+  await generator.generate('注意力像带宽。');
+
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].options.maxTokens >= 512);
+  // 思考型模型会先用掉一部分输出预算，64 token 曾导致正文为空或残句。
+  assert.equal(typeof calls[0].options.requestId, 'string');
+  assert.match(calls[0].options.requestId, /^title-.+/);
+  assert.equal(calls[0].options.timeoutMs, 8_000);
 });
 
 test('标题生成器应向上抛出模型错误，由服务层降级', async () => {

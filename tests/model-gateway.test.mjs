@@ -121,6 +121,70 @@ test('非流式补全应走统一网关并登记请求', async () => {
   assert.equal(typeof records[1][2].latencyMs, 'number');
 });
 
+test('正文为空且被输出上限截断时应返回截断错误码', async () => {
+  const records = [];
+  const { gateway } = createGateway({
+    inspector: createInspector(records),
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        choices: [{ message: { content: '' }, finish_reason: 'length' }],
+      }),
+    }),
+  });
+
+  await assert.rejects(
+    () =>
+      gateway.complete([{ role: 'user', content: 'hi' }], {
+        requestId: 'gateway-truncated',
+      }),
+    (error) => error.errorCode === 'PROVIDER_OUTPUT_TRUNCATED',
+  );
+  assert.equal(records[1][0], 'failed');
+  assert.equal(records[1][1], 'gateway-truncated');
+  assert.equal(records[1][2], 'PROVIDER_OUTPUT_TRUNCATED');
+});
+
+test('正文为空且正常结束时应返回空响应错误码', async () => {
+  const { gateway } = createGateway({
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        choices: [{ message: { content: '   ' }, finish_reason: 'stop' }],
+      }),
+    }),
+  });
+
+  await assert.rejects(
+    () => gateway.complete([{ role: 'user', content: 'hi' }]),
+    (error) => error.errorCode === 'PROVIDER_EMPTY_RESPONSE',
+  );
+});
+
+test('正文非空但被输出上限截断时应正常返回，不得抛错', async () => {
+  const { gateway } = createGateway({
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        choices: [
+          {
+            message: { content: ' 长回答的前半段 ' },
+            finish_reason: 'length',
+          },
+        ],
+      }),
+    }),
+  });
+
+  assert.equal(
+    await gateway.complete([{ role: 'user', content: 'hi' }]),
+    '长回答的前半段',
+  );
+});
+
 test('流式补全应走统一网关并回传 SSE 分片', async () => {
   const records = [];
   const { gateway, calls } = createGateway({

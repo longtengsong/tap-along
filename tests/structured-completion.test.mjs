@@ -83,7 +83,11 @@ test('未配置模型、HTTP 错误和异常响应应返回受控错误', async 
   }
 
   await t.test('缺少 choices', async () => {
-    const complete = create(async () => response(undefined));
+    const complete = create(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({}),
+    }));
     await assert.rejects(
       () => complete.complete([{ role: 'user', content: 'hi' }]),
       (error) => error.errorCode === 'PROVIDER_REQUEST_FAILED',

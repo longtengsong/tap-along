@@ -179,6 +179,8 @@
     "providerNetworkError": "无法连接到模型服务，请检查网络和 Base URL。",
     "providerTimeout": "连接模型服务超时，请稍后重试。",
     "providerRequestFailed": "模型服务未能完成本次请求，请检查供应商设置或稍后重试。",
+    "providerOutputTruncated": "模型输出被输出上限截断，没有返回正文。请稍后重试或换用其他模型。",
+    "providerEmptyResponse": "模型没有返回正文。请稍后重试或换用其他模型。",
     "providerTestFailed": "模型连接测试失败。",
     "developerModeRequired": "请先开启开发者模式。",
     "invalidPromptProfile": "提示词配置格式无效，请检查字段和 JSON 结构。",
