@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createModelGateway } from '../src/main/services/model-gateway.ts';
+import { ProviderConfigService } from '../src/main/services/providers.ts';
+import { TeacherRequestInspector } from '../src/main/services/teacher-request-inspector.ts';
 
 const config = {
   id: 'custom',
@@ -375,4 +377,107 @@ test('图片读取失败时应保留文本占位并继续请求', async () => {
     { type: 'text', text: '当前页' },
     { type: 'text', text: '[image unavailable]' },
   ]);
+});
+
+const createConfigFixture = () => {
+  const store = {
+    value: undefined,
+    read() {
+      return this.value;
+    },
+    write(value) {
+      this.value = value;
+    },
+  };
+  const cipher = {
+    async isAvailable() {
+      return true;
+    },
+    async encrypt(value) {
+      return `encrypted:${value}`;
+    },
+    async decrypt(value) {
+      return value.replace('encrypted:', '');
+    },
+  };
+
+  return { store, cipher, service: new ProviderConfigService(store, cipher) };
+};
+
+const createInspectionStore = () => {
+  const requests = new Map();
+
+  return {
+    requests,
+    save(request) {
+      requests.set(request.requestId, request);
+    },
+    get(requestId) {
+      return requests.get(requestId);
+    },
+    prune() {},
+  };
+};
+
+test('A7 激活 qwen 后教师轮应打到 DashScope 兼容端点并登记 providerId', async () => {
+  // 真实 ProviderConfigService（fake store/cipher）+ 真实 TeacherRequestInspector
+  // （fake 持久化 store）+ 真实 createModelGateway（注入 fetchImpl 捕获 URL）。
+  const { service } = createConfigFixture();
+  const inspectionStore = createInspectionStore();
+  const inspector = new TeacherRequestInspector(
+    { get: () => ({ ok: true, enabled: true }) },
+    20,
+    inspectionStore,
+  );
+
+  // 与真机操作顺序一致：先切到 qwen，再为该槽位写入 key。
+  assert.equal((await service.setActive('qwen')).ok, true);
+  assert.equal(
+    (
+      await service.save({
+        id: 'qwen',
+        model: 'qwen-plus',
+        apiKey: 'sk-qwen-secret',
+      })
+    ).ok,
+    true,
+  );
+
+  const calls = [];
+  const gateway = createModelGateway({
+    configService: service,
+    inspector,
+    fetchImpl: async (url, init) => {
+      calls.push({ url, init });
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ choices: [{ message: { content: 'ok' } }] }),
+      };
+    },
+  });
+
+  const content = await gateway.complete([{ role: 'user', content: 'hi' }], {
+    requestId: 'a7-qwen',
+  });
+
+  assert.equal(content, 'ok');
+  assert.equal(calls.length, 1);
+  // 期望值写死字面量：从注册表反推会让本断言恒真，抓不到 URL 拼装回归。
+  assert.equal(
+    calls[0].url,
+    'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
+  );
+  assert.equal(calls[0].init.headers.Authorization, 'Bearer sk-qwen-secret');
+  const body = JSON.parse(calls[0].init.body);
+  assert.equal(body.model, 'qwen-plus');
+
+  const inspected = inspector.get('a7-qwen');
+  assert.equal(inspected.ok, true);
+  assert.equal(inspected.request.providerId, 'qwen');
+  assert.equal(inspected.request.status, 'sent');
+  assert.equal(inspected.request.model, 'qwen-plus');
+  // 落库侧（request_inspections）同样应记录激活厂商。
+  assert.equal(inspectionStore.requests.get('a7-qwen').providerId, 'qwen');
+  assert.equal(inspectionStore.requests.get('a7-qwen').status, 'sent');
 });

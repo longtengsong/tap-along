@@ -9,6 +9,7 @@ import WebSearchSettings from '@/components/settings/WebSearchSettings.vue';
 import { setLocale } from '@/i18n';
 import type { SupportedLocale } from '@/i18n/locale';
 import { ERROR_MESSAGE_KEYS, type AppErrorCode } from '@/shared/errors';
+import { DEFAULT_PROVIDER_ID, providerPreset } from '@/shared/providers';
 import type { PageClearAllResult } from '@/shared/pages';
 import type {
   ImageInputMode,
@@ -48,7 +49,7 @@ const settingsBody = ref<HTMLElement | null>(null);
 const activeTab = ref<SettingsTab>('general');
 const activeLocale = computed(() => locale.value as SupportedLocale);
 const providerState = ref<ModelProviderState | null>(null);
-const selectedProviderId = ref<ModelProviderId>('deepseek');
+const selectedProviderId = ref<ModelProviderId>(DEFAULT_PROVIDER_ID);
 const providerLoading = ref(false);
 const providerSaving = ref(false);
 const providerTesting = ref(false);
@@ -84,6 +85,30 @@ const selectedProvider = computed(
       (provider) => provider.id === selectedProviderId.value,
     ) ?? null,
 );
+
+/** 展示信息（占位文案/Key 提示/链接/备注）来自注册表，不扩 IPC DTO。 */
+const selectedPreset = computed(() => providerPreset(selectedProviderId.value));
+
+/**
+ * 检索恒用 DeepSeek 官方接口。仅在「当前厂商不是 deepseek」或
+ * 「deepseek 槽位 baseUrl 已偏离官方地址」时提示，避免保留官方配置时误报。
+ */
+const showSearchDeepseekHint = computed(() => {
+  const state = providerState.value;
+
+  if (!state) {
+    return false;
+  }
+
+  const deepseekBaseUrl = state.providers.find(
+    (provider) => provider.id === DEFAULT_PROVIDER_ID,
+  )?.baseUrl;
+
+  return (
+    state.activeProvider !== DEFAULT_PROVIDER_ID ||
+    deepseekBaseUrl !== providerPreset(DEFAULT_PROVIDER_ID).defaultBaseUrl
+  );
+});
 
 const imageCapabilityLabel = computed(() => {
   if (providerForm.imageInput === 'off') {
@@ -802,24 +827,27 @@ onBeforeUnmount(() => {
                     <input
                       v-model="providerForm.model"
                       type="text"
-                      :placeholder="t('settings.modelPlaceholder')"
+                      :placeholder="t(selectedPreset.modelPlaceholderKey)"
                       autocomplete="off"
                       spellcheck="false"
                     />
                   </label>
 
-                  <label
-                    v-if="selectedProvider?.isCustom"
-                    class="settings-field settings-field--wide"
-                  >
+                  <label class="settings-field settings-field--wide">
                     <span>{{ t('settings.baseUrl') }}</span>
                     <input
                       v-model="providerForm.baseUrl"
                       type="url"
-                      :placeholder="t('settings.baseUrlPlaceholder')"
+                      :placeholder="
+                        selectedPreset.defaultBaseUrl ||
+                        t('settings.baseUrlPlaceholder')
+                      "
                       autocomplete="off"
                       spellcheck="false"
                     />
+                    <small class="provider-base-url-hint">
+                      {{ t('settings.baseUrlHint') }}
+                    </small>
                   </label>
 
                   <label class="settings-field settings-field--wide">
@@ -850,6 +878,24 @@ onBeforeUnmount(() => {
                     />
                     <small v-if="selectedProvider?.configured">
                       {{ t('settings.apiKeyConfigured') }}
+                    </small>
+                    <small class="provider-key-hint">
+                      {{ t(selectedPreset.keyHintKey) }}
+                      <a
+                        v-if="selectedPreset.keyUrl"
+                        class="provider-key-link"
+                        :href="selectedPreset.keyUrl"
+                        target="_blank"
+                        rel="noreferrer noopener"
+                      >
+                        {{ t('settings.providerKeyLink') }}
+                      </a>
+                    </small>
+                    <small
+                      v-if="selectedPreset.noteKey"
+                      class="provider-preset-note"
+                    >
+                      {{ t(selectedPreset.noteKey) }}
                     </small>
                     <small>{{ t('settings.keySecurityHint') }}</small>
                   </label>
@@ -965,6 +1011,13 @@ onBeforeUnmount(() => {
                     {{ t('settings.clearKey') }}
                   </AppButton>
                 </div>
+
+                <p
+                  v-if="showSearchDeepseekHint"
+                  class="provider-warning provider-search-hint"
+                >
+                  {{ t('settings.searchDeepseekHint') }}
+                </p>
               </template>
 
               <p v-else class="provider-error" role="alert">
@@ -1164,7 +1217,7 @@ onBeforeUnmount(() => {
 
 .provider-options {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 8px;
   margin-top: 13px;
 }
@@ -1362,6 +1415,31 @@ onBeforeUnmount(() => {
 
 .provider-warning {
   color: var(--amber);
+}
+
+.provider-key-hint,
+.provider-preset-note {
+  display: block;
+}
+
+.provider-key-link {
+  margin-left: 4px;
+  color: var(--moss);
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.provider-key-link:hover {
+  color: var(--ink);
+}
+
+.provider-base-url-hint {
+  color: var(--ink-faint);
+}
+
+.provider-search-hint {
+  margin-top: 14px;
 }
 
 .provider-error {

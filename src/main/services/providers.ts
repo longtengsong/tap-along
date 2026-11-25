@@ -1,8 +1,10 @@
 import type { AppErrorCode } from '../../shared/errors.ts';
 import {
+  DEFAULT_PROVIDER_ID,
   MODEL_PROVIDER_IDS,
   imageCapabilityKey,
   isValidProviderBaseUrl,
+  providerPreset,
   type ImageCapabilityStatus,
   type ImageInputMode,
   type ModelProviderId,
@@ -58,29 +60,65 @@ export type ProviderResolutionResult =
     }
   | { ok: false; errorCode: AppErrorCode };
 
-const DEEPSEEK_BASE_URL = 'https://api.deepseek.com';
-
 const isProviderId = (value: unknown): value is ModelProviderId =>
   typeof value === 'string' &&
   MODEL_PROVIDER_IDS.includes(value as ModelProviderId);
 
+const asRecord = (value: unknown): Record<string, unknown> =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+
+const nonEmptyString = (value: unknown): string | undefined =>
+  typeof value === 'string' && value.trim() ? value : undefined;
+
+const defaultStoredProvider = (id: ModelProviderId): StoredProvider => {
+  const preset = providerPreset(id);
+
+  return {
+    name: preset.name,
+    model: preset.defaultModel,
+    baseUrl: preset.defaultBaseUrl,
+    imageInput: 'auto',
+  };
+};
+
 const defaultSettings = (): StoredProviderSettings => ({
-  activeProvider: 'deepseek',
-  providers: {
-    deepseek: {
-      name: 'DeepSeek',
-      model: 'deepseek-chat',
-      baseUrl: DEEPSEEK_BASE_URL,
-      imageInput: 'auto',
-    },
-    custom: {
-      name: 'Custom provider',
-      model: '',
-      baseUrl: '',
-      imageInput: 'auto',
-    },
-  },
+  activeProvider: DEFAULT_PROVIDER_ID,
+  providers: Object.fromEntries(
+    MODEL_PROVIDER_IDS.map((id) => [id, defaultStoredProvider(id)]),
+  ),
 });
+
+/**
+ * 逐 id 兜底顺序（唯一权威）：
+ * baseUrl 非空存储值原样保留 → 否则 preset.defaultBaseUrl；
+ * custom 例外，原样透传不校验（D7：不清空用户可见配置）。
+ */
+const normalizeStoredProvider = (
+  id: ModelProviderId,
+  value: unknown,
+): StoredProvider => {
+  const preset = providerPreset(id);
+  const stored = asRecord(value);
+  const baseUrl = preset.isCustom
+    ? typeof stored.baseUrl === 'string'
+      ? stored.baseUrl
+      : ''
+    : (nonEmptyString(stored.baseUrl) ?? preset.defaultBaseUrl);
+
+  return {
+    name: preset.isCustom
+      ? (nonEmptyString(stored.name) ?? preset.name)
+      : preset.name,
+    model: nonEmptyString(stored.model) ?? preset.defaultModel,
+    baseUrl,
+    imageInput: stored.imageInput === 'off' ? 'off' : 'auto',
+    ...(typeof stored.encryptedApiKey === 'string'
+      ? { encryptedApiKey: stored.encryptedApiKey }
+      : {}),
+  };
+};
 
 const normalizeSettings = (raw: unknown): StoredProviderSettings => {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -88,10 +126,7 @@ const normalizeSettings = (raw: unknown): StoredProviderSettings => {
   }
 
   const input = raw as Partial<StoredProviderSettings>;
-  const providers =
-    input.providers && typeof input.providers === 'object'
-      ? input.providers
-      : {};
+  const storedProviders = asRecord(input.providers);
   const imageCapabilities: Record<string, StoredImageCapability> = {};
 
   if (
@@ -118,42 +153,17 @@ const normalizeSettings = (raw: unknown): StoredProviderSettings => {
     }
   }
 
+  const providers: Partial<Record<ModelProviderId, StoredProvider>> = {};
+
+  for (const id of MODEL_PROVIDER_IDS) {
+    providers[id] = normalizeStoredProvider(id, storedProviders[id]);
+  }
+
   return {
     activeProvider: isProviderId(input.activeProvider)
       ? input.activeProvider
-      : 'deepseek',
-    providers: {
-      deepseek: {
-        name: 'DeepSeek',
-        model:
-          typeof providers.deepseek?.model === 'string'
-            ? providers.deepseek.model
-            : 'deepseek-chat',
-        baseUrl: DEEPSEEK_BASE_URL,
-        imageInput: providers.deepseek?.imageInput === 'off' ? 'off' : 'auto',
-        ...(typeof providers.deepseek?.encryptedApiKey === 'string'
-          ? { encryptedApiKey: providers.deepseek.encryptedApiKey }
-          : {}),
-      },
-      custom: {
-        name:
-          typeof providers.custom?.name === 'string'
-            ? providers.custom.name
-            : 'Custom provider',
-        model:
-          typeof providers.custom?.model === 'string'
-            ? providers.custom.model
-            : '',
-        baseUrl:
-          typeof providers.custom?.baseUrl === 'string'
-            ? providers.custom.baseUrl
-            : '',
-        imageInput: providers.custom?.imageInput === 'off' ? 'off' : 'auto',
-        ...(typeof providers.custom?.encryptedApiKey === 'string'
-          ? { encryptedApiKey: providers.custom.encryptedApiKey }
-          : {}),
-      },
-    },
+      : DEFAULT_PROVIDER_ID,
+    providers,
     ...(Object.keys(imageCapabilities).length > 0 ? { imageCapabilities } : {}),
   };
 };
@@ -196,7 +206,7 @@ export class ProviderConfigService {
         ok: true,
         config: {
           id,
-          baseUrl: id === 'deepseek' ? DEEPSEEK_BASE_URL : provider.baseUrl,
+          baseUrl: provider.baseUrl,
           model: provider.model,
           apiKey: await this.cipher.decrypt(provider.encryptedApiKey),
           imageInput: provider.imageInput ?? 'auto',
@@ -257,16 +267,14 @@ export class ProviderConfigService {
         encryptedApiKey = await this.cipher.encrypt(apiKey);
       }
 
+      const preset = providerPreset(input.value.id);
+
       settings.providers[input.value.id] = {
-        name:
-          input.value.id === 'deepseek'
-            ? 'DeepSeek'
-            : input.value.name?.trim() || 'Custom provider',
+        name: preset.isCustom
+          ? input.value.name?.trim() || preset.name
+          : preset.name,
         model: input.value.model.trim(),
-        baseUrl:
-          input.value.id === 'deepseek'
-            ? DEEPSEEK_BASE_URL
-            : (input.value.baseUrl ?? '').trim(),
+        baseUrl: input.value.baseUrl || preset.defaultBaseUrl,
         imageInput: input.value.imageInput === 'off' ? 'off' : 'auto',
         ...(encryptedApiKey ? { encryptedApiKey } : {}),
       };
@@ -376,13 +384,13 @@ export class ProviderConfigService {
       return { errorCode: 'INVALID_MODEL' };
     }
 
-    if (input.id === 'custom') {
-      if (
-        typeof input.baseUrl !== 'string' ||
-        !isValidProviderBaseUrl(input.baseUrl.trim())
-      ) {
-        return { errorCode: 'INVALID_BASE_URL' };
-      }
+    const preset = providerPreset(input.id);
+    const baseUrl =
+      typeof input.baseUrl === 'string' ? input.baseUrl.trim() : '';
+
+    // '' / 纯空白 = 恢复预设默认；custom 没有默认值，必须显式填写。
+    if (baseUrl ? !isValidProviderBaseUrl(baseUrl) : preset.isCustom) {
+      return { errorCode: 'INVALID_BASE_URL' };
     }
 
     return {
@@ -390,10 +398,7 @@ export class ProviderConfigService {
         id: input.id,
         name: typeof input.name === 'string' ? input.name : undefined,
         model: input.model,
-        baseUrl:
-          input.id === 'custom' && typeof input.baseUrl === 'string'
-            ? input.baseUrl
-            : undefined,
+        baseUrl,
         apiKey: typeof input.apiKey === 'string' ? input.apiKey : undefined,
         imageInput: input.imageInput === 'off' ? 'off' : 'auto',
       },
@@ -417,17 +422,17 @@ export class ProviderConfigService {
   ): Promise<ModelProviderState> {
     const secureStorageAvailable = await this.isSecureStorageAvailable();
     const providers: ModelProviderView[] = MODEL_PROVIDER_IDS.map((id) => {
-      const provider =
-        settings.providers[id] ?? defaultSettings().providers[id]!;
+      const preset = providerPreset(id);
+      const provider = settings.providers[id] ?? defaultStoredProvider(id);
 
       return {
         id,
-        name: id === 'deepseek' ? 'DeepSeek' : provider.name,
+        name: preset.isCustom ? provider.name : preset.name,
         model: provider.model,
         baseUrl: provider.baseUrl,
         configured: Boolean(provider.encryptedApiKey),
         active: settings.activeProvider === id,
-        isCustom: id === 'custom',
+        isCustom: preset.isCustom,
         imageInput: provider.imageInput ?? 'auto',
         imageCapability:
           settings.imageCapabilities?.[

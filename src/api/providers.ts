@@ -1,10 +1,14 @@
 import type { ProviderBridge } from '@/shared/providers';
 import {
+  DEFAULT_PROVIDER_ID,
+  MODEL_PROVIDER_PRESETS,
   isValidProviderBaseUrl,
+  providerPreset,
   type ModelProviderId,
   type ModelProviderListResult,
   type ModelProviderResult,
   type ModelProviderState,
+  type ModelProviderView,
   type ProviderConnectionResult,
   type ProviderImageCapabilityResult,
   type SaveModelProviderPayload,
@@ -12,33 +16,29 @@ import {
 
 const bridge = (window as Window & { tapAlong?: ProviderBridge }).tapAlong;
 
+// mock 由注册表派生，避免预览环境与真机预设数量/默认值背离。
+const createMockProvider = (presetId: ModelProviderId): ModelProviderView => {
+  const preset = providerPreset(presetId);
+
+  return {
+    id: preset.id,
+    name: preset.name,
+    model: preset.defaultModel,
+    baseUrl: preset.defaultBaseUrl,
+    configured: false,
+    active: preset.id === DEFAULT_PROVIDER_ID,
+    isCustom: preset.isCustom,
+    imageInput: 'auto',
+    imageCapability: 'unknown',
+  };
+};
+
 let mockState: ModelProviderState = {
-  activeProvider: 'deepseek',
+  activeProvider: DEFAULT_PROVIDER_ID,
   secureStorageAvailable: true,
-  providers: [
-    {
-      id: 'deepseek',
-      name: 'DeepSeek',
-      model: 'deepseek-chat',
-      baseUrl: 'https://api.deepseek.com',
-      configured: false,
-      active: true,
-      isCustom: false,
-      imageInput: 'auto',
-      imageCapability: 'unknown',
-    },
-    {
-      id: 'custom',
-      name: 'Custom provider',
-      model: '',
-      baseUrl: '',
-      configured: false,
-      active: false,
-      isCustom: true,
-      imageInput: 'auto',
-      imageCapability: 'unknown',
-    },
-  ],
+  providers: MODEL_PROVIDER_PRESETS.map((preset) =>
+    createMockProvider(preset.id),
+  ),
 };
 
 const cloneState = (): ModelProviderState => ({
@@ -73,15 +73,16 @@ export const providerApi = {
       return bridge.saveProvider(payload);
     }
 
-    if (
-      payload.id === 'custom' &&
-      !isValidProviderBaseUrl(payload.baseUrl ?? '')
-    ) {
-      return { ok: false, errorCode: 'INVALID_BASE_URL' };
-    }
+    const preset = providerPreset(payload.id);
+    const baseUrl = (payload.baseUrl ?? '').trim();
 
     if (!payload.model.trim()) {
       return { ok: false, errorCode: 'INVALID_MODEL' };
+    }
+
+    // '' / 纯空白 = 恢复预设默认；custom 没有默认值，必须显式填写。
+    if (baseUrl ? !isValidProviderBaseUrl(baseUrl) : preset.isCustom) {
+      return { ok: false, errorCode: 'INVALID_BASE_URL' };
     }
 
     const current = mockState.providers.find(
@@ -98,15 +99,11 @@ export const providerApi = {
         provider.id === payload.id
           ? {
               ...provider,
-              name:
-                payload.id === 'deepseek'
-                  ? 'DeepSeek'
-                  : payload.name?.trim() || 'Custom provider',
+              name: preset.isCustom
+                ? payload.name?.trim() || preset.name
+                : preset.name,
               model: payload.model.trim(),
-              baseUrl:
-                payload.id === 'deepseek'
-                  ? 'https://api.deepseek.com'
-                  : (payload.baseUrl ?? '').trim(),
+              baseUrl: baseUrl || preset.defaultBaseUrl,
               configured: true,
               imageInput: payload.imageInput === 'off' ? 'off' : 'auto',
               imageCapability: 'unknown',

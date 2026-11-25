@@ -335,8 +335,55 @@
     "modelPlaceholder": "例如 deepseek-chat",
     "baseUrl": "Base URL",
     "baseUrlPlaceholder": "https://api.example.com/v1",
+    "baseUrlHint": "可填中转或代理地址；留空保存会恢复预设默认。",
+    "providerKeyLink": "打开控制台",
     "providerName": "供应商名称",
     "providerNamePlaceholder": "例如 Qwen、Moonshot 或本地服务",
+    "providerPresets": {
+      "deepseek": {
+        "modelPlaceholder": "例如 deepseek-chat 或 deepseek-reasoner",
+        "keyHint": "在 DeepSeek 开放平台创建 API Key。"
+      },
+      "openai": {
+        "modelPlaceholder": "例如 gpt-4o-mini 或 gpt-4o",
+        "keyHint": "在 OpenAI 平台创建 API Key。",
+        "note": "官方端点；如使用中转，请把 Base URL 换成中转地址。"
+      },
+      "anthropic": {
+        "modelPlaceholder": "例如 claude-sonnet-4-5",
+        "keyHint": "在 Anthropic Console 创建 API Key。",
+        "note": "走 OpenAI 兼容层，模型名需带版本后缀。"
+      },
+      "gemini": {
+        "modelPlaceholder": "例如 gemini-2.5-flash 或 gemini-2.5-pro",
+        "keyHint": "在 Google AI Studio 获取 API Key。",
+        "note": "走 OpenAI 兼容层，图片与部分采样参数的行为可能与 OpenAI 不同。"
+      },
+      "moonshot": {
+        "modelPlaceholder": "例如 moonshot-v1-8k 或 moonshot-v1-32k",
+        "keyHint": "在 Moonshot 开放平台创建 API Key。",
+        "note": "OpenAI 兼容端点，模型名以控制台为准。"
+      },
+      "qwen": {
+        "modelPlaceholder": "例如 qwen-plus 或 qwen-max",
+        "keyHint": "在阿里云百炼控制台创建 API Key。",
+        "note": "DashScope 兼容端点，路径为 compatible-mode/v1；模型如 qwen-plus / qwen-max。"
+      },
+      "zhipu": {
+        "modelPlaceholder": "例如 glm-4-flash 或 glm-4-air",
+        "keyHint": "在智谱开放平台创建 API Key。",
+        "note": "GLM 的 OpenAI 形状端点，路径为 /api/paas/v4。"
+      },
+      "openrouter": {
+        "modelPlaceholder": "例如 openai/gpt-4o-mini",
+        "keyHint": "在 OpenRouter 创建 API Key。",
+        "note": "模型名必须带厂商前缀，如 openai/gpt-4o-mini。"
+      },
+      "custom": {
+        "modelPlaceholder": "填写服务的模型 ID",
+        "keyHint": "填写自建或第三方兼容服务的 API Key。"
+      }
+    },
     "apiKey": "API Key",
     "apiKeyPlaceholder": "输入新的 API Key",
     "apiKeySavedPlaceholder": "••••••••••••••••",
@@ -357,6 +404,7 @@
     "connectionSuccess": "连接成功，模型可用。",
     "webSearch": "联网检索",
     "webSearchHint": "查资料时使用的搜索服务。默认复用 DeepSeek 模型 Key，Tavily 作为备选。",
+    "searchDeepseekHint": "联网检索固定使用 DeepSeek 官方接口 + DeepSeek Key；如需联网，请保留一份指向官方地址的 DeepSeek 配置，或在「检索」页改用 Tavily。",
     "webSearchEnabled": "启用联网检索",
     "webSearchEnabledHint": "关闭后，明确提问只会走伴读叩问，不会联网。",
     "deepseekSearchEnabled": "使用 DeepSeek 联网搜索",

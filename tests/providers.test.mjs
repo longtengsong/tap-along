@@ -1,12 +1,27 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { buildChatCompletionsUrl } from '../src/main/services/provider-connection.ts';
 import { ProviderConfigService } from '../src/main/services/providers.ts';
 import { registerProviderHandlers } from '../src/main/ipc/providers.ts';
 import {
+  DEFAULT_PROVIDER_ID,
+  MODEL_PROVIDER_IDS,
+  MODEL_PROVIDER_PRESET_MAP,
+  MODEL_PROVIDER_PRESETS,
   PROVIDER_CHANNELS,
   imageCapabilityKey,
   isValidProviderBaseUrl,
+  providerPreset,
 } from '../src/shared/providers.ts';
+
+const localeDirectory = new URL('../src/i18n/locales/', import.meta.url);
+
+const loadLocale = async (filename) =>
+  JSON.parse(await readFile(new URL(filename, localeDirectory), 'utf8'));
+
+const lookupMessage = (messages, key) =>
+  key.split('.').reduce((node, part) => node?.[part], messages);
 
 const createFixture = (available = true) => {
   const store = {
@@ -38,13 +53,17 @@ const createFixture = (available = true) => {
   };
 };
 
-test('供应商配置应提供 DeepSeek 和自定义 OpenAI-compatible 默认项', async () => {
+test('供应商配置应提供 9 个内置预设的默认项', async () => {
   const { service } = createFixture();
   const result = await service.list();
 
   assert.equal(result.ok, true);
   assert.equal(result.state.activeProvider, 'deepseek');
   assert.equal(result.state.secureStorageAvailable, true);
+  assert.deepEqual(
+    result.state.providers.map((provider) => provider.id),
+    [...MODEL_PROVIDER_IDS],
+  );
   assert.deepEqual(result.state.providers, [
     {
       id: 'deepseek',
@@ -53,6 +72,83 @@ test('供应商配置应提供 DeepSeek 和自定义 OpenAI-compatible 默认项
       baseUrl: 'https://api.deepseek.com',
       configured: false,
       active: true,
+      isCustom: false,
+      imageInput: 'auto',
+      imageCapability: 'unknown',
+    },
+    {
+      id: 'openai',
+      name: 'OpenAI',
+      model: 'gpt-4o-mini',
+      baseUrl: 'https://api.openai.com/v1',
+      configured: false,
+      active: false,
+      isCustom: false,
+      imageInput: 'auto',
+      imageCapability: 'unknown',
+    },
+    {
+      id: 'anthropic',
+      name: 'Anthropic',
+      model: 'claude-sonnet-4-5',
+      baseUrl: 'https://api.anthropic.com/v1',
+      configured: false,
+      active: false,
+      isCustom: false,
+      imageInput: 'auto',
+      imageCapability: 'unknown',
+    },
+    {
+      id: 'gemini',
+      name: 'Google Gemini',
+      model: 'gemini-2.5-flash',
+      baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+      configured: false,
+      active: false,
+      isCustom: false,
+      imageInput: 'auto',
+      imageCapability: 'unknown',
+    },
+    {
+      id: 'moonshot',
+      name: 'Moonshot (Kimi)',
+      model: 'moonshot-v1-8k',
+      baseUrl: 'https://api.moonshot.cn/v1',
+      configured: false,
+      active: false,
+      isCustom: false,
+      imageInput: 'auto',
+      imageCapability: 'unknown',
+    },
+    {
+      id: 'qwen',
+      name: '通义千问 (DashScope)',
+      model: 'qwen-plus',
+      baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+      configured: false,
+      active: false,
+      isCustom: false,
+      imageInput: 'auto',
+      imageCapability: 'unknown',
+    },
+    {
+      id: 'zhipu',
+      name: '智谱 GLM',
+      model: 'glm-4-flash',
+      baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+      configured: false,
+      active: false,
+      isCustom: false,
+      imageInput: 'auto',
+      imageCapability: 'unknown',
+    },
+    {
+      id: 'openrouter',
+      name: 'OpenRouter',
+      model: 'openai/gpt-4o-mini',
+      baseUrl: 'https://openrouter.ai/api/v1',
+      configured: false,
+      active: false,
       isCustom: false,
       imageInput: 'auto',
       imageCapability: 'unknown',
@@ -69,6 +165,128 @@ test('供应商配置应提供 DeepSeek 和自定义 OpenAI-compatible 默认项
       imageCapability: 'unknown',
     },
   ]);
+});
+
+test('模型厂商注册表应覆盖 9 个预设且顺序与默认值稳定', () => {
+  assert.deepEqual(
+    [...MODEL_PROVIDER_IDS],
+    [
+      'deepseek',
+      'openai',
+      'anthropic',
+      'gemini',
+      'moonshot',
+      'qwen',
+      'zhipu',
+      'openrouter',
+      'custom',
+    ],
+  );
+  assert.equal(MODEL_PROVIDER_IDS[0], 'deepseek');
+  assert.equal(MODEL_PROVIDER_IDS.at(-1), 'custom');
+  assert.equal(DEFAULT_PROVIDER_ID, 'deepseek');
+  assert.deepEqual(
+    MODEL_PROVIDER_PRESETS.map((preset) => preset.id),
+    [...MODEL_PROVIDER_IDS],
+  );
+
+  for (const id of MODEL_PROVIDER_IDS) {
+    const preset = providerPreset(id);
+
+    assert.equal(preset.id, id);
+    assert.equal(MODEL_PROVIDER_PRESET_MAP[id], preset);
+    assert.ok(preset.name.trim(), `${id} 缺少显示名`);
+    assert.equal(preset.defaultBaseUrl.includes('/chat/completions'), false);
+    assert.equal(preset.defaultBaseUrl.endsWith('/'), false);
+    assert.ok(preset.modelPlaceholderKey);
+    assert.ok(preset.keyHintKey);
+
+    if (preset.isCustom) {
+      assert.equal(preset.defaultBaseUrl, '');
+      assert.equal(preset.defaultModel, '');
+    } else {
+      assert.match(preset.defaultBaseUrl, /^https:\/\//);
+      assert.ok(preset.defaultModel.trim(), `${id} 缺少默认模型`);
+      assert.equal(preset.defaultModel.includes('/chat/completions'), false);
+      // 默认值是前缀，传输层拼一次 /chat/completions 即可，不出现重复后缀。
+      assert.equal(
+        buildChatCompletionsUrl(preset.defaultBaseUrl),
+        `${preset.defaultBaseUrl}/chat/completions`,
+      );
+    }
+  }
+
+  assert.deepEqual(
+    Object.fromEntries(
+      MODEL_PROVIDER_PRESETS.map((preset) => [
+        preset.id,
+        [preset.name, preset.defaultBaseUrl, preset.defaultModel],
+      ]),
+    ),
+    {
+      deepseek: ['DeepSeek', 'https://api.deepseek.com', 'deepseek-chat'],
+      openai: ['OpenAI', 'https://api.openai.com/v1', 'gpt-4o-mini'],
+      anthropic: [
+        'Anthropic',
+        'https://api.anthropic.com/v1',
+        'claude-sonnet-4-5',
+      ],
+      gemini: [
+        'Google Gemini',
+        'https://generativelanguage.googleapis.com/v1beta/openai',
+        'gemini-2.5-flash',
+      ],
+      moonshot: [
+        'Moonshot (Kimi)',
+        'https://api.moonshot.cn/v1',
+        'moonshot-v1-8k',
+      ],
+      qwen: [
+        '通义千问 (DashScope)',
+        'https://dashscope.aliyuncs.com/compatible-mode/v1',
+        'qwen-plus',
+      ],
+      zhipu: [
+        '智谱 GLM',
+        'https://open.bigmodel.cn/api/paas/v4',
+        'glm-4-flash',
+      ],
+      openrouter: [
+        'OpenRouter',
+        'https://openrouter.ai/api/v1',
+        'openai/gpt-4o-mini',
+      ],
+      custom: ['Custom provider', '', ''],
+    },
+  );
+});
+
+test('每个预设的 i18n 键都应在中英文资源中成对存在', async () => {
+  const locales = await Promise.all([
+    loadLocale('zh-CN.json'),
+    loadLocale('en.json'),
+  ]);
+
+  for (const preset of MODEL_PROVIDER_PRESETS) {
+    const keys = [
+      preset.modelPlaceholderKey,
+      preset.keyHintKey,
+      preset.noteKey,
+    ];
+
+    for (const key of keys.filter(Boolean)) {
+      for (const messages of locales) {
+        const value = lookupMessage(messages, key);
+
+        assert.equal(
+          typeof value,
+          'string',
+          `${preset.id} 缺少 i18n 键 ${key}`,
+        );
+        assert.ok(value.trim(), `${preset.id} 的 i18n 键 ${key} 文案不能为空`);
+      }
+    }
+  }
 });
 
 test('保存供应商时应加密 API Key 且不向响应暴露密钥', async () => {
@@ -401,8 +619,19 @@ test('异常存储结构和安全存储异常应安全回退', async () => {
   const state = (await service.list()).state;
 
   assert.equal(state.activeProvider, 'deepseek');
-  assert.equal(state.providers[0].model, 'deepseek-chat');
-  assert.equal(state.providers[1].name, 'Custom provider');
+  assert.equal(
+    state.providers.find((provider) => provider.id === 'deepseek').model,
+    'deepseek-chat',
+  );
+  assert.equal(
+    state.providers.find((provider) => provider.id === 'custom').name,
+    'Custom provider',
+  );
+  // 预设 id 的显示名一律取注册表，不读取存储值。
+  assert.equal(
+    state.providers.find((provider) => provider.id === 'openai').name,
+    'OpenAI',
+  );
 
   cipher.isAvailable = async () => {
     throw new Error('安全存储检查失败');
@@ -563,4 +792,214 @@ test('图片能力缓存应持久化并在保存/清 Key 时失效', async () =>
       .imageCapability,
     'unknown',
   );
+});
+
+test('老用户升级：旧结构里的 deepseek 应回落到与原强制值逐字节一致的默认值', async () => {
+  const { cipher, store } = createFixture();
+  store.value = {
+    activeProvider: 'deepseek',
+    providers: {
+      deepseek: { name: 'DeepSeek', model: 'deepseek-chat' },
+    },
+  };
+  const state = (await new ProviderConfigService(store, cipher).list()).state;
+  const deepseek = state.providers.find(
+    (provider) => provider.id === 'deepseek',
+  );
+
+  // 升级前 providers.ts 的 DEEPSEEK_BASE_URL 常量值，逐字节相同。
+  assert.equal(deepseek.baseUrl, 'https://api.deepseek.com');
+  assert.equal(deepseek.baseUrl, providerPreset('deepseek').defaultBaseUrl);
+  assert.equal(state.providers.length, MODEL_PROVIDER_IDS.length);
+});
+
+test('迁移兜底：空存储值回落预设默认，非空存储值原样保留', async () => {
+  const { cipher, store } = createFixture();
+  store.value = {
+    activeProvider: 'deepseek',
+    providers: {
+      deepseek: { name: 'Renamed', model: 'deepseek-reasoner' },
+      openai: {
+        name: 'My Relay',
+        model: 'gpt-4o',
+        baseUrl: 'https://relay.example.com/v1',
+      },
+      qwen: { model: 'qwen-max', baseUrl: '' },
+      zhipu: { baseUrl: '   ' },
+      custom: { name: 'Mine', model: 'local-model', baseUrl: 'not a url' },
+    },
+  };
+  const state = (await new ProviderConfigService(store, cipher).list()).state;
+  const byId = (id) => state.providers.find((provider) => provider.id === id);
+
+  // 缺 baseUrl → 预设默认；显示名取注册表；非空模型保留。
+  assert.equal(byId('deepseek').baseUrl, 'https://api.deepseek.com');
+  assert.equal(byId('deepseek').name, 'DeepSeek');
+  assert.equal(byId('deepseek').model, 'deepseek-reasoner');
+
+  // 非空存储值原样保留（中转地址），模型保留。
+  assert.equal(byId('openai').baseUrl, 'https://relay.example.com/v1');
+  assert.equal(byId('openai').name, 'OpenAI');
+  assert.equal(byId('openai').model, 'gpt-4o');
+
+  // '' 与纯空白 → 预设默认。
+  assert.equal(
+    byId('qwen').baseUrl,
+    'https://dashscope.aliyuncs.com/compatible-mode/v1',
+  );
+  assert.equal(byId('qwen').model, 'qwen-max');
+  assert.equal(byId('zhipu').baseUrl, 'https://open.bigmodel.cn/api/paas/v4');
+  assert.equal(byId('zhipu').model, 'glm-4-flash');
+
+  // 完全未配置的预设使用注册表默认值。
+  assert.equal(byId('anthropic').baseUrl, 'https://api.anthropic.com/v1');
+  assert.equal(byId('anthropic').model, 'claude-sonnet-4-5');
+  assert.equal(
+    byId('gemini').baseUrl,
+    'https://generativelanguage.googleapis.com/v1beta/openai',
+  );
+  assert.equal(byId('moonshot').model, 'moonshot-v1-8k');
+  assert.equal(byId('openrouter').model, 'openai/gpt-4o-mini');
+
+  // custom 原样透传：历史值不清空、不校验（D7）。
+  assert.equal(byId('custom').baseUrl, 'not a url');
+  assert.equal(byId('custom').name, 'Mine');
+  assert.equal(byId('custom').model, 'local-model');
+  assert.equal(byId('custom').isCustom, true);
+});
+
+test('deepseek 的 baseUrl 应可解锁保存并立即用于运行时配置', async () => {
+  const { service } = createFixture();
+  const saved = await service.save({
+    id: 'deepseek',
+    model: 'deepseek-chat',
+    baseUrl: 'https://relay.example.com/v1',
+    apiKey: 'sk-x',
+  });
+
+  assert.equal(saved.ok, true);
+  assert.equal(
+    saved.state.providers.find((provider) => provider.id === 'deepseek')
+      .baseUrl,
+    'https://relay.example.com/v1',
+  );
+
+  const resolved = await service.resolve('deepseek');
+  assert.equal(resolved.ok, true);
+  assert.equal(resolved.config.baseUrl, 'https://relay.example.com/v1');
+  assert.equal(
+    buildChatCompletionsUrl(resolved.config.baseUrl),
+    'https://relay.example.com/v1/chat/completions',
+  );
+});
+
+test('保存时 baseUrl 传空应恢复预设默认，custom 仍需显式填写', async () => {
+  const { service } = createFixture();
+
+  await service.save({
+    id: 'openai',
+    model: 'gpt-4o',
+    baseUrl: 'https://relay.example.com/v1',
+    apiKey: 'key',
+  });
+  const restored = await service.save({
+    id: 'openai',
+    model: 'gpt-4o',
+    baseUrl: '   ',
+  });
+  assert.equal(restored.ok, true);
+  assert.equal(
+    restored.state.providers.find((provider) => provider.id === 'openai')
+      .baseUrl,
+    'https://api.openai.com/v1',
+  );
+
+  assert.deepEqual(
+    await service.save({
+      id: 'custom',
+      name: 'Local',
+      model: 'model',
+      baseUrl: '',
+      apiKey: 'key',
+    }),
+    { ok: false, errorCode: 'INVALID_BASE_URL' },
+  );
+  assert.deepEqual(
+    await service.save({ id: 'custom', model: 'model', apiKey: 'key' }),
+    { ok: false, errorCode: 'INVALID_BASE_URL' },
+  );
+});
+
+test('baseUrl 校验应对全部内置预设生效', async () => {
+  const { service } = createFixture();
+
+  for (const id of MODEL_PROVIDER_IDS) {
+    assert.deepEqual(
+      await service.save({
+        id,
+        model: 'model',
+        baseUrl: 'http://api.example.com/v1',
+        apiKey: 'key',
+      }),
+      { ok: false, errorCode: 'INVALID_BASE_URL' },
+      `${id} 应拒绝非本机的 http 地址`,
+    );
+    const localhost = await service.save({
+      id,
+      model: 'model',
+      baseUrl: 'http://localhost:11434/v1',
+      apiKey: 'key',
+    });
+    assert.equal(localhost.ok, true, `${id} 应接受本机 http 地址`);
+  }
+});
+
+test('预设 id 的显示名由注册表决定，custom 保留用户填写', async () => {
+  const { service } = createFixture();
+
+  const openai = await service.save({
+    id: 'openai',
+    name: 'Renamed',
+    model: 'gpt-4o-mini',
+    apiKey: 'key',
+  });
+  assert.equal(
+    openai.state.providers.find((provider) => provider.id === 'openai').name,
+    'OpenAI',
+  );
+
+  const custom = await service.save({
+    id: 'custom',
+    name: '  My Local  ',
+    model: 'model',
+    baseUrl: 'https://example.com/v1',
+    apiKey: 'key',
+  });
+  assert.equal(
+    custom.state.providers.find((provider) => provider.id === 'custom').name,
+    'My Local',
+  );
+});
+
+test('新增预设应能作为激活供应商解析出注册表默认 baseUrl', async () => {
+  const { service } = createFixture();
+  const saved = await service.save({
+    id: 'qwen',
+    model: 'qwen-plus',
+    apiKey: 'qwen-key',
+  });
+
+  assert.equal(saved.ok, true);
+  assert.equal(saved.state.activeProvider, 'qwen');
+
+  assert.deepEqual(await service.resolveActive(), {
+    ok: true,
+    config: {
+      id: 'qwen',
+      baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+      model: 'qwen-plus',
+      apiKey: 'qwen-key',
+      imageInput: 'auto',
+    },
+  });
 });

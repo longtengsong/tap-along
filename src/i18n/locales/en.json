@@ -335,8 +335,55 @@
     "modelPlaceholder": "For example, deepseek-chat",
     "baseUrl": "Base URL",
     "baseUrlPlaceholder": "https://api.example.com/v1",
+    "baseUrlHint": "You can enter a relay or proxy address; saving an empty value restores the preset default.",
+    "providerKeyLink": "Open console",
     "providerName": "Provider name",
     "providerNamePlaceholder": "For example, Qwen, Moonshot, or a local service",
+    "providerPresets": {
+      "deepseek": {
+        "modelPlaceholder": "For example, deepseek-chat or deepseek-reasoner",
+        "keyHint": "Create an API key in the DeepSeek platform."
+      },
+      "openai": {
+        "modelPlaceholder": "For example, gpt-4o-mini or gpt-4o",
+        "keyHint": "Create an API key on the OpenAI platform.",
+        "note": "Official endpoint; when using a relay, replace the base URL with the relay address."
+      },
+      "anthropic": {
+        "modelPlaceholder": "For example, claude-sonnet-4-5",
+        "keyHint": "Create an API key in the Anthropic Console.",
+        "note": "Uses the OpenAI-compatible layer; model names need a version suffix."
+      },
+      "gemini": {
+        "modelPlaceholder": "For example, gemini-2.5-flash or gemini-2.5-pro",
+        "keyHint": "Get an API key in Google AI Studio.",
+        "note": "Uses the OpenAI-compatible layer; image and some sampling behavior may differ from OpenAI."
+      },
+      "moonshot": {
+        "modelPlaceholder": "For example, moonshot-v1-8k or moonshot-v1-32k",
+        "keyHint": "Create an API key on the Moonshot platform.",
+        "note": "OpenAI-compatible endpoint; check the console for model names."
+      },
+      "qwen": {
+        "modelPlaceholder": "For example, qwen-plus or qwen-max",
+        "keyHint": "Create an API key in the Alibaba Cloud Bailian console.",
+        "note": "DashScope compatible endpoint at compatible-mode/v1; models such as qwen-plus / qwen-max."
+      },
+      "zhipu": {
+        "modelPlaceholder": "For example, glm-4-flash or glm-4-air",
+        "keyHint": "Create an API key on the Zhipu platform.",
+        "note": "GLM's OpenAI-shaped endpoint at /api/paas/v4."
+      },
+      "openrouter": {
+        "modelPlaceholder": "For example, openai/gpt-4o-mini",
+        "keyHint": "Create an API key on OpenRouter.",
+        "note": "Model names must include the vendor prefix, e.g. openai/gpt-4o-mini."
+      },
+      "custom": {
+        "modelPlaceholder": "Enter the service's model ID",
+        "keyHint": "Enter the API key of your self-hosted or third-party compatible service."
+      }
+    },
     "apiKey": "API key",
     "apiKeyPlaceholder": "Enter a new API key",
     "apiKeySavedPlaceholder": "••••••••••••••••",
@@ -357,6 +404,7 @@
     "connectionSuccess": "Connected. The model is available.",
     "webSearch": "Web search",
     "webSearchHint": "The search service used for research. It reuses the DeepSeek model key by default, with Tavily as a fallback.",
+    "searchDeepseekHint": "Web search always uses the official DeepSeek endpoint with a DeepSeek key. To search the web, keep a DeepSeek entry pointing at the official address, or switch to Tavily on the Search tab.",
     "webSearchEnabled": "Enable web search",
     "webSearchEnabledHint": "When off, explicit questions only go through the companion and will not search the web.",
     "deepseekSearchEnabled": "Use DeepSeek web search",
