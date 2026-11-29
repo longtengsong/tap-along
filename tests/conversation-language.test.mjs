@@ -87,7 +87,11 @@ test('真实模型 Prompt 应要求跟随最新用户语言并中文优先', () 
     PROMPT_CATALOG.teacher.system,
     /at most one concrete follow-up question/,
   );
-  assert.match(PROMPT_CATALOG.teacher.system, /Do not change the subject/);
+  assert.match(PROMPT_CATALOG.teacher.system, /the session's guiding question/);
+  assert.doesNotMatch(
+    PROMPT_CATALOG.teacher.system,
+    /Do not change the subject/,
+  );
   assert.match(PROMPT_CATALOG.teacher.system, /Do not answer for the user/);
   assert.doesNotMatch(PROMPT_CATALOG.teacher.system, /respond in Chinese/);
   assert.match(PROMPT_CATALOG.teacher.languagePolicy, /user writes their/);

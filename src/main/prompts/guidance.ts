@@ -26,8 +26,10 @@ Rules:
   you chose.
 - When you choose more than one note, the question must need all of them.
   Do not silently drop into asking about only one note.
-- Ask only one question: one sentence, at most 160 characters, ending with ?
-  or ？, with no line breaks. Avoid yes/no questions.
+- Ask only one question, about exactly one thing: one sentence, at most 160
+  characters, ending with ? or ？, with no line breaks. Avoid yes/no questions.
+  Do not join two questions with 而/并且/and or ask "how X and why Y" in one
+  sentence — if the question has two parts, keep only the more central one.
 - Prefer the user's own words and tensions already present in the notes.
 - Do not praise, summarize, explain concepts, give advice, or answer for the
   user.

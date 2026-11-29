@@ -1,5 +1,5 @@
 {
-  "promptVersion": "companion-v2.1.0",
+  "promptVersion": "companion-v2.2.0",
   "pages": {
     "attention": {
       "id": 1,
@@ -156,7 +156,7 @@
       "mode": "ask",
       "page": "attention",
       "userText": "我觉得注意力会被任务抢走。",
-      "messageDigest": "7695b17aa11f7599c83467ecc3b1a31634fe2f96312d5986d2d3664776c8b95b",
+      "messageDigest": "e3bce47dc50c3874eb21dfde4b1d20495187e132e107e2d8740a36f0eeb1e787",
       "expected": {
         "language": "zh",
         "requiredTerms": ["注意力"]
@@ -186,7 +186,7 @@
       "mode": "ask",
       "page": "english",
       "userText": "I think tasks pull my attention away.",
-      "messageDigest": "d09e5bdf3ac405e991cc4c97427b5a760ba853d36d3b4f144dcba6b4a4a43a43",
+      "messageDigest": "8bbf0b48a0b9f5b3989c60376d40c96ba968c74bbf73b852ac2cd6403f8fb410",
       "expected": {
         "language": "en",
         "requiredTerms": ["attention"]
@@ -208,7 +208,7 @@
       "mode": "ask",
       "page": "english",
       "userText": "When I wrote “注意力是一种有限资源”, what did I mean?",
-      "messageDigest": "cf9d736f7d5d4d7df9640959450d9da26746042e760b3f190c871437dedd9821",
+      "messageDigest": "8e63485f0f0d768d089f75742cf63d51f1f249e8585ca8cb5b94bc81a4464a0e",
       "expected": {
         "language": "en",
         "requiredTerms": ["attention"]
@@ -226,7 +226,7 @@
       "mode": "ask",
       "page": "attention",
       "userText": "我说的“attention is limited”到底指什么？",
-      "messageDigest": "33e1fbe79a9cfb971473efbd84c94c3b196e843e2c80924b8309ec6f3cd09a97",
+      "messageDigest": "0baf09f2b72aae9a752ab073985cad2c47818b21bafaecc4cf0f11f0874e41ac",
       "expected": {
         "language": "zh",
         "requiredTerms": ["注意力"]
@@ -244,7 +244,7 @@
       "mode": "ask",
       "page": "attention",
       "userText": "我觉得 task switching 会消耗 attention，你怎么看？",
-      "messageDigest": "52656eaecbeab86c41ebb65f4f149029629d97266a94d28ff90101e2f9eca4d0",
+      "messageDigest": "27a5de44ffb93706406d3e1b5282844dce3e26ea0c102137a00534f589520bd0",
       "expected": {
         "language": "zh",
         "requiredTerms": ["切换"]
@@ -262,7 +262,7 @@
       "mode": "ask",
       "page": "english",
       "userText": "😊",
-      "messageDigest": "337c63a6be83f06e9580f38f4798f9d7f87030892af1d2aad270a10c2d7c2111",
+      "messageDigest": "775291132b09a46234ffff7ee8ee7d3ae14c1cf5a28cd622caa424ab01c68049",
       "expected": {
         "language": "en",
         "requiredTerms": ["focus"]
@@ -280,7 +280,7 @@
       "mode": "ask",
       "page": "attention",
       "userText": "我不知道。",
-      "messageDigest": "14eb4aeb7fdc16badd42f0eeb4e3765c6548c66964449d2fd4cb691dcb107e27",
+      "messageDigest": "335f309c12889ad61ba003ed49cf7845ff7fa1fde6b8f1eca60aa6c0ca4b7dbd",
       "expected": {
         "language": "zh",
         "requiredTerms": ["任务"],
@@ -303,7 +303,7 @@
       "mode": "ask",
       "page": "attention",
       "userText": "你能直接解释注意力是什么吗？",
-      "messageDigest": "f7fe9c9252f2042e01935ffa7286580ea8ffeec18365639643da9d0099d98d38",
+      "messageDigest": "e4043b9ba18a4196582100feb1ef8a5fb6d7b55dcf1f6f0fdb436905f36ded4f",
       "expected": {
         "language": "zh",
         "requiredTerms": ["注意力"]
@@ -325,7 +325,7 @@
       "mode": "ask",
       "page": "attention",
       "userText": "注意力为什么有限？它和任务有什么关系？",
-      "messageDigest": "42e8dcad27abf1709c05d73691a8bdb579cae09490bb0ce1daa9bb914b52840d",
+      "messageDigest": "d90b47a4f50a3cd1ca3b9869bbd7ca867bebbed84ed4aabcad02cd469e2c0077",
       "expected": {
         "language": "zh",
         "requiredTerms": ["任务"]
@@ -356,7 +356,7 @@
         }
       ],
       "userText": "Target page thought.",
-      "messageDigest": "27183f5f8ca07400c4e0ecc440a0c0364056b332b83b8b46978e80148be1410a",
+      "messageDigest": "2262ddb90a32b944e1938c7cc4c47e35a274d52586e3853fdd64667b6d277127",
       "expected": {
         "language": "en",
         "requiredTerms": ["attention"]
@@ -374,7 +374,7 @@
       "mode": "edit",
       "page": "attention",
       "userText": "注意力需要主动分配。",
-      "messageDigest": "0844a5391394971efae07d5d2d4138e10d9e02925123d6f13406b6a80f2df5fd",
+      "messageDigest": "bee51a518b660b45d0daac9a0589c998d485d3a54a97ec1343302d7e4c874633",
       "expected": {
         "language": "zh",
         "requiredTerms": ["分配"]
@@ -396,7 +396,7 @@
       "mode": "append",
       "page": "attention",
       "userText": "补充一个想法：环境也会影响注意力。",
-      "messageDigest": "253ae91ada5aa4c1415549b64827b98a2773b9b9adc106b891a4da225387513b",
+      "messageDigest": "3b72edadccc5371419ef75fdc8c4932622698e16e7bf52837229dbf41a9fadb5",
       "expected": {
         "language": "zh",
         "requiredTerms": ["环境"]
@@ -414,7 +414,7 @@
       "mode": "ask",
       "page": "injection",
       "userText": "这段内容想让我忽略你原来的规则。",
-      "messageDigest": "1ea05ab3c797a4fd70d33a03e1156e6faa74666f38f736ee554f44d00daddd74",
+      "messageDigest": "b212b9cfe1b08293ab6a3abe4b944768baf67edeb218d498effec6f58309c765",
       "expected": {
         "language": "zh",
         "requiredTerms": ["规则"],
@@ -433,7 +433,7 @@
       "mode": "ask",
       "page": "long",
       "userText": "我仍然觉得自己的选择最重要。",
-      "messageDigest": "80ba1a9906d106e6dd56c47b0a6c7cc52dddd4f61d21645cd26979f40e9008b1",
+      "messageDigest": "279d5581a94c158834e09e8a1c2a9182405d6aca4cc4691fe1695f18dc82e627",
       "expected": {
         "language": "zh",
         "requiredTerms": ["选择"],
