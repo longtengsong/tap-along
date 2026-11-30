@@ -53,7 +53,7 @@ const collectStrings = (value) =>
     : Object.values(value).flatMap((entry) => collectStrings(entry));
 
 test('Prompt Catalog 应包含版本和全部非空提示词', () => {
-  assert.equal(PROMPT_VERSION, 'companion-v2.2.0');
+  assert.equal(PROMPT_VERSION, 'companion-v3.0.0');
   assert.ok(PROMPT_CATALOG.teacher.system.trim());
   assert.ok(PROMPT_CATALOG.teacher.languagePolicy.trim());
   assert.ok(PROMPT_CATALOG.teacher.contextBoundary.trim());
@@ -72,7 +72,7 @@ test('Prompt Catalog 应包含版本和全部非空提示词', () => {
   }
 });
 
-test('Prompt v2.2.0 应保持当前消息内容指纹', () => {
+test('Prompt v3.0.0 应保持当前消息内容指纹', () => {
   const messages = {
     ask: buildTeacherMessages({
       page: promptPage,
@@ -104,12 +104,12 @@ test('Prompt v2.2.0 应保持当前消息内容指纹', () => {
       Object.entries(messages).map(([name, value]) => [name, digest(value)]),
     ),
     {
-      ask: '4bf75d507baa89695d51086a794f94b6a64a0c7b290268cf8427c08eb217fab9',
+      ask: 'b794e10dfc4dc05180700662951d5d97573e9fe349b67a090932e3a910a6ab45',
       resume:
-        '5940facddc9b4605cdfc4c5e3c1b1be8f0c3f2397b0954666c06341ef156acd5',
-      edit: 'b2424bfb6a329b27b36d493dac7f06834e45b5e7f5f0f1066a2ad5b0a55cc557',
+        '77b5607295f6d59bdff109bcded4f27f9a59d515ee4e7dea9293d102446f44b0',
+      edit: '6905658255549fe6f6e035e70479a7e9037c0ef3ac3072ff748e6a4d41b0d45e',
       append:
-        '97d6c98cddbfab4d81f7cc0fc9dff36b9c415c203eaaaca8338e5430f97d46b1',
+        '066b3f25c7178166e15158761850c80a81da67be6e928b1617a79d8b4a89fd31',
     },
   );
   assert.equal(
