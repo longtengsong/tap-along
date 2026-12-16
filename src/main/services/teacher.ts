@@ -96,6 +96,10 @@ const throwIfCancelled = (signal: AbortSignal) => {
 const shouldSuggestClose = (page: PageSnapshot, userText: string) =>
   hasCloseIntent(userText) || page.teachingRoundCount >= CLOSE_ROUND_LIMIT;
 
+/** 用户表示「不知道 / 不懂 / 说不上来」的文本特征：拆步回应，而不是换话题。 */
+const STUCK_INTENT_PATTERN =
+  /(不知道|不懂|不太懂|搞不懂|看不懂|听不懂|不明白|没明白|没看懂|不理解|说不上来|没想清楚|没思路|没头绪|no idea|don't understand|not sure)/i;
+
 /**
  * 把最近页映射成教学轮次的兜底笔记：纯函数，无 db 运行时依赖。
  * 按传入顺序（数据库最近顺序）取前 limit 条，跳过排除集合命中的页
@@ -315,20 +319,43 @@ const createMockReply = (
     };
   }
 
-  const questionKeys = [
-    'teacherFallback.firstQuestion',
-    'teacherFallback.followUp',
-    'teacherFallback.attentionAllocation',
-    'teacherFallback.counterExample',
-  ];
-  const key = questionKeys[Math.min(page.teachingRoundCount + 1, 3)];
+  // 与真人链路同契约：用户说「不知道 / 不懂」时不换新话题，
+  // 把当前念头拆小一步，等用户接得住再继续。
+  if (STUCK_INTENT_PATTERN.test(userText)) {
+    return {
+      text: translateFixedMessage(
+        replyLanguage,
+        'teacherFallback.stuckBreakDown',
+        {
+          keyword,
+        },
+      ),
+      suggestClose: false,
+    };
+  }
 
-  return {
-    text: translateFixedMessage(replyLanguage, key, {
+  // 与真人链路同契约：先对用户输入做 1 句实质回应，再至多追问 1 次；
+  // 追问始终锚定当前念头，用户表达收住意图之前不换话题。
+  const substantiveEcho = translateFixedMessage(
+    replyLanguage,
+    'teacherFallback.substantiveEcho',
+    {
+      userKeyword: extractContentKeyword(userText, replyLanguage),
+      keyword,
+    },
+  );
+  const followUp = translateFixedMessage(
+    replyLanguage,
+    'teacherFallback.followUp',
+    {
       keyword,
       optionA: replyLanguage === 'en' ? 'task-driven' : '任务牵引',
       optionB: replyLanguage === 'en' ? 'your own choice' : '你主动分配',
-    }),
+    },
+  );
+
+  return {
+    text: `${substantiveEcho}${replyLanguage === 'en' ? ' ' : ''}${followUp}`,
     suggestClose: false,
   };
 };

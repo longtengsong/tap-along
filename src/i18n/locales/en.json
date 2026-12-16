@@ -148,6 +148,8 @@
     "userClosed": "Alright, let's pause this thought here.",
     "firstQuestion": "You wrote \"{keyword}\" — could you expand on it with a concrete example?",
     "followUp": "If that's what you mean, who decides \"{keyword}\"? Is it {optionA}, or {optionB}?",
+    "substantiveEcho": "What you just said about \"{userKeyword}\" connects right onto the thread of \"{keyword}\" — one step more concrete than where you started.",
+    "stuckBreakDown": "That's okay — getting stuck happens. Let's shrink \"{keyword}\" down one step: just describe the last time it actually happened, one sentence is enough.",
     "attentionAllocation": "After that allocation, where does the remaining attention go?",
     "counterExample": "You said \"{keyword}\" — can you think of a counterexample?",
     "afterAppend": "You've added that thought. So then, {question}?",

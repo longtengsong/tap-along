@@ -1006,6 +1006,102 @@ test('本地老师流应针对首轮生成叩问', async () => {
   assert.match(chunks.join(''), /由谁决定/);
 });
 
+test('演示模式老师流应先实质回应用户输入，再至多追问一次', async () => {
+  const page = {
+    id: 1,
+    title: '注意力',
+    body: '注意力像带宽。',
+    source: '课程',
+    status: 'reading',
+    parseStatus: 'pending',
+    teachingRoundCount: 1,
+    messages: [],
+  };
+  const chunks = [];
+
+  for await (const chunk of createMockTeacherStream({
+    page,
+    userText: '我发现自己一刷手机注意力就散了。',
+    replyLanguage: 'zh-CN',
+  })) {
+    chunks.push(chunk);
+  }
+
+  const reply = chunks.join('');
+
+  assert.match(reply, /你刚才说的/);
+  assert.match(reply, /我发现自己一刷手机注意力就散了/);
+  assert.equal((reply.match(/由谁决定/g) ?? []).length, 1);
+  assert.doesNotMatch(reply, /剩下的注意力去了哪里|反例|能结合一个具体例子/);
+});
+
+test('演示模式老师流连续追问应锚定同一念头，不擅自换话题', async () => {
+  const collect = async (teachingRoundCount, userText) => {
+    const chunks = [];
+
+    for await (const chunk of createMockTeacherStream({
+      page: {
+        id: 1,
+        title: '注意力',
+        body: '注意力像带宽。',
+        source: '课程',
+        status: 'reading',
+        parseStatus: 'pending',
+        teachingRoundCount,
+        messages: [],
+      },
+      userText,
+      replyLanguage: 'zh-CN',
+    })) {
+      chunks.push(chunk);
+    }
+
+    return chunks.join('');
+  };
+
+  const first = await collect(1, '它好像和任务难度有关。');
+  const second = await collect(2, '对，越难越容易走神。');
+
+  assert.match(first, /注意力像带宽/);
+  assert.match(second, /注意力像带宽/);
+  assert.doesNotMatch(first, /剩下的注意力去了哪里/);
+  assert.doesNotMatch(second, /反例/);
+});
+
+test('用户说不知道时演示模式应拆小一步，而不是换新话题', async () => {
+  const collect = async (teachingRoundCount, userText) => {
+    const chunks = [];
+
+    for await (const chunk of createMockTeacherStream({
+      page: {
+        id: 1,
+        title: '注意力',
+        body: '注意力像带宽。',
+        source: '课程',
+        status: 'reading',
+        parseStatus: 'pending',
+        teachingRoundCount,
+        messages: [],
+      },
+      userText,
+      replyLanguage: 'zh-CN',
+    })) {
+      chunks.push(chunk);
+    }
+
+    return chunks.join('');
+  };
+
+  const first = await collect(2, '不知道。');
+  const second = await collect(3, '还是不太懂。');
+
+  assert.match(first, /拆小一步/);
+  assert.match(second, /拆小一步/);
+  assert.match(first, /注意力像带宽/);
+  assert.doesNotMatch(first, /反例/);
+  assert.doesNotMatch(second, /由谁决定/);
+});
+
 test('本地老师应按最新英文用户消息输出英文', async (t) => {
   const { page, service } = await createTeacherFixture(t, undefined);
   const outcome = service.start(
@@ -1045,7 +1141,7 @@ test('同一会话中途切换语言时应跟随最新用户消息', async (t) =
     () => {},
   );
   const secondDone = await second.completion;
-  assert.match(secondDone.reply, /分配完之后/);
+  assert.match(secondDone.reply, /如果按你说的/);
   assert.doesNotMatch(secondDone.reply, /After that allocation/);
 });
 

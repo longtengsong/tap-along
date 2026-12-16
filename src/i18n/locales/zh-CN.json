@@ -148,6 +148,8 @@
     "userClosed": "好，这个念头先想到这儿。",
     "firstQuestion": "你写的“{keyword}”，能结合一个具体例子再展开说说吗？",
     "followUp": "如果按你说的，“{keyword}”由谁决定？是{optionA}，还是{optionB}？",
+    "substantiveEcho": "你刚才说的“{userKeyword}”，正好接在“{keyword}”这条线索上，比开头那句话又具体了一步。",
+    "stuckBreakDown": "没关系，一时说不上来很正常。我们先把“{keyword}”拆小一步：只描述它最近一次真实发生的样子，一句就行。",
     "attentionAllocation": "那分配完之后，剩下的注意力去了哪里？",
     "counterExample": "你说“{keyword}”，有反例吗？",
     "afterAppend": "你把刚才的想法补进来了。那么{question}？",
