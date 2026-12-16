@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="dsh-design" content="poster 1080x1440" />
+    <title>它做 / 它不做 · 轻叩伴读 TapAlong</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <style>
+      .stage {
+        justify-content: center;
+      }
+      .h {
+        font-family: var(--serif);
+        font-weight: 900;
+        font-size: 72px;
+        line-height: 1.15;
+        letter-spacing: 0.02em;
+        text-align: center;
+      }
+      .h em {
+        font-style: normal;
+        color: var(--moss);
+        font-weight: 400;
+        margin: 0 0.18em;
+      }
+
+      .cols {
+        display: flex;
+        gap: 28px;
+        margin-top: 64px;
+      }
+      .col {
+        flex: 1;
+        background: var(--paper);
+        border: 1.5px solid var(--line);
+        border-radius: 18px;
+        padding: 36px 30px 26px;
+      }
+      .col header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding-bottom: 20px;
+        border-bottom: 1.5px solid var(--paper-line);
+      }
+      .col h2 {
+        font-family: var(--serif);
+        font-weight: 700;
+        font-size: 33px;
+        letter-spacing: 0.04em;
+      }
+      .chip {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+      }
+      .chip .ic {
+        width: 26px;
+        height: 26px;
+      }
+      .do .chip {
+        background: var(--moss-soft);
+        color: var(--moss);
+      }
+      .do h2 {
+        color: var(--moss-deep);
+      }
+      .dont .chip {
+        background: var(--paper-deep);
+        color: var(--ink-soft);
+      }
+      .dont h2 {
+        color: var(--ink-soft);
+      }
+
+      .col li {
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: 17px;
+        min-height: 102px;
+      }
+      .col li + li {
+        border-top: 1px solid var(--paper-line);
+      }
+      .col li p {
+        font-size: 25px;
+        font-weight: 500;
+        line-height: 1.5;
+        letter-spacing: 0.01em;
+        color: var(--ink);
+      }
+      .slash .ic {
+        width: 26px;
+        height: 26px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame"></div>
+
+    <header class="brandline">
+      <svg class="mark" viewBox="0 0 34 34" aria-hidden="true">
+        <circle cx="17" cy="22.5" r="3.2" fill="currentColor" />
+        <path class="ic" d="M10.6 15.6a9 9 0 0 1 12.8 0" />
+        <path class="ic" d="M6.8 11.2a14.4 14.4 0 0 1 20.4 0" />
+      </svg>
+      <b>轻叩伴读</b><i>TAPALONG</i>
+    </header>
+
+    <main class="stage">
+      <h1 class="h">它做<em>/</em>它不做</h1>
+
+      <div class="cols">
+        <section class="col do">
+          <header>
+            <span class="chip"
+              ><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5" /></svg
+            ></span>
+            <h2>它会做</h2>
+          </header>
+          <ul>
+            <li>
+              <svg
+                class="ic"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                style="
+                  width: 26px;
+                  height: 26px;
+                  color: var(--moss);
+                  flex: none;
+                "
+              >
+                <path
+                  d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+                />
+                <path d="M7.5 8.5h9M7.5 12h6" />
+              </svg>
+              <p>先回应你写的话</p>
+            </li>
+            <li>
+              <svg
+                class="ic"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                style="
+                  width: 26px;
+                  height: 26px;
+                  color: var(--moss);
+                  flex: none;
+                "
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m16.6 16.6 4.4 4.4" />
+                <path d="M8.5 9.5h5M8.5 12.5h3" />
+              </svg>
+              <p>翻出可能相关的旧念头</p>
+            </li>
+            <li>
+              <svg
+                class="ic"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                style="
+                  width: 26px;
+                  height: 26px;
+                  color: var(--moss);
+                  flex: none;
+                "
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M9.4 9.2a2.7 2.7 0 0 1 5.2.7c0 1.8-2.6 2.1-2.6 3.6" />
+                <circle
+                  cx="12"
+                  cy="16.8"
+                  r=".6"
+                  fill="currentColor"
+                  stroke="none"
+                />
+              </svg>
+              <p>至多追问一个问题</p>
+            </li>
+            <li>
+              <svg
+                class="ic"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                style="
+                  width: 26px;
+                  height: 26px;
+                  color: var(--moss);
+                  flex: none;
+                "
+              >
+                <rect x="3" y="4.5" width="18" height="12.5" rx="2" />
+                <path d="M12 17v3M8.5 21h7" />
+              </svg>
+              <p>念头都留在本机</p>
+            </li>
+          </ul>
+        </section>
+
+        <section class="col dont slash">
+          <header>
+            <span class="chip"
+              ><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 5.5 18.5 19" /></svg
+            ></span>
+            <h2>它不碰</h2>
+          </header>
+          <ul>
+            <li>
+              <svg
+                class="ic"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                style="
+                  width: 26px;
+                  height: 26px;
+                  color: var(--ink-soft);
+                  flex: none;
+                "
+              >
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                <path d="M4.5 4.5 19.5 19.5" />
+              </svg>
+              <p>不总结、不续写</p>
+            </li>
+            <li>
+              <svg
+                class="ic"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                style="
+                  width: 26px;
+                  height: 26px;
+                  color: var(--ink-soft);
+                  flex: none;
+                "
+              >
+                <path
+                  d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"
+                />
+                <path d="M14 2v6h6M8 13h8M8 17h5" />
+                <path d="M4.5 4.5 19.5 19.5" />
+              </svg>
+              <p>不生成整篇笔记</p>
+            </li>
+            <li>
+              <svg
+                class="ic"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                style="
+                  width: 26px;
+                  height: 26px;
+                  color: var(--ink-soft);
+                  flex: none;
+                "
+              >
+                <path d="M9 18h6M10 21h4" />
+                <path
+                  d="M12 3a6 6 0 0 0-4.1 10.4c.7.7 1.1 1.6 1.1 2.6h6c0-1 .4-1.9 1.1-2.6A6 6 0 0 0 12 3Z"
+                />
+                <path d="M4.5 4.5 19.5 19.5" />
+              </svg>
+              <p>不替你思考</p>
+            </li>
+            <li>
+              <svg
+                class="ic"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                style="
+                  width: 26px;
+                  height: 26px;
+                  color: var(--ink-soft);
+                  flex: none;
+                "
+              >
+                <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" />
+                <path d="M4.5 4.5 19.5 19.5" />
+              </svg>
+              <p>没有账号和云同步</p>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </main>
+
+    <div class="corner">v0.1.0 alpha · macOS</div>
+  </body>
+</html>

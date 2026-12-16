@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="dsh-design" content="poster 1080x1440" />
+    <title>核心例子三步图 · 轻叩伴读 TapAlong</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <style>
+      .hrow {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+      }
+      .h {
+        font-family: var(--serif);
+        font-weight: 900;
+        font-size: 60px;
+        line-height: 1.2;
+        letter-spacing: 0.02em;
+      }
+      .demo-tag {
+        font-family: var(--mono);
+        font-size: 19px;
+        letter-spacing: 0.14em;
+        color: var(--ink-soft);
+        border: 1.5px solid var(--line);
+        border-radius: 999px;
+        padding: 9px 20px;
+        background: var(--paper);
+      }
+
+      .flow {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        margin-top: 6px;
+      }
+      .card {
+        border-radius: 18px;
+        border: 1.5px solid var(--line);
+        padding: 34px 36px 34px 32px;
+        display: grid;
+        grid-template-columns: 52px 1fr;
+        column-gap: 20px;
+        align-items: start;
+      }
+      .num {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: var(--paper);
+        border: 1.5px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--mono);
+        font-size: 19px;
+        font-weight: 600;
+        color: var(--ink-soft);
+        transform: translateY(4px);
+      }
+      .say {
+        font-size: 33px;
+        line-height: 1.55;
+        font-weight: 500;
+        letter-spacing: 0.01em;
+        color: var(--ink);
+      }
+      .say b {
+        font-weight: 700;
+        color: var(--moss-deep);
+      }
+      .say q {
+        quotes: none;
+        color: var(--moss-deep);
+      }
+      .sub {
+        margin-top: 12px;
+        font-size: 19px;
+        color: var(--ink-soft);
+        letter-spacing: 0.06em;
+      }
+
+      .c1 {
+        background: var(--user-bubble);
+        border-color: #e3ddd1;
+      }
+      .c2 {
+        background: var(--paper);
+      }
+      .c3 {
+        background: var(--moss-soft);
+        border-color: #d8e2da;
+      }
+
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        margin-top: 16px;
+        padding: 9px 18px;
+        border-radius: 999px;
+        background: var(--moss-soft);
+        border: 1.5px solid #d8e2da;
+        font-size: 19px;
+        font-weight: 500;
+        letter-spacing: 0.05em;
+        color: var(--moss-deep);
+      }
+      .tag .ic {
+        width: 17px;
+        height: 17px;
+      }
+
+      .arrow {
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        padding: 20px 0;
+      }
+      .arrow svg {
+        width: 26px;
+        height: 44px;
+        color: var(--moss);
+      }
+
+      .last {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 26px;
+        margin-top: 34px;
+      }
+      .last i {
+        width: 64px;
+        height: 2px;
+        background: var(--line);
+      }
+      .last p {
+        font-family: var(--serif);
+        font-weight: 700;
+        font-size: 38px;
+        letter-spacing: 0.04em;
+        color: var(--ink);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame"></div>
+
+    <header class="brandline">
+      <svg class="mark" viewBox="0 0 34 34" aria-hidden="true">
+        <circle cx="17" cy="22.5" r="3.2" fill="currentColor" />
+        <path class="ic" d="M10.6 15.6a9 9 0 0 1 12.8 0" />
+        <path class="ic" d="M6.8 11.2a14.4 14.4 0 0 1 20.4 0" />
+      </svg>
+      <b>轻叩伴读</b><i>TAPALONG</i>
+    </header>
+
+    <main class="stage">
+      <div class="hrow">
+        <h1 class="h">一个例子，三步</h1>
+        <span class="demo-tag">演示数据</span>
+      </div>
+
+      <div class="flow">
+        <article class="card c1">
+          <span class="num">1</span>
+          <div>
+            <p class="say"><b>你记下：</b>分配方式可能比总量更值得研究</p>
+            <p class="sub">读到「注意力像带宽」</p>
+          </div>
+        </article>
+
+        <div class="arrow" aria-hidden="true">
+          <svg viewBox="0 0 26 44" class="ic">
+            <path d="M13 3v34" />
+            <path d="m5 30 8 9 8-9" />
+          </svg>
+        </div>
+
+        <article class="card c2">
+          <span class="num">2</span>
+          <div>
+            <p class="say"><b>它翻出旧念头：</b>日程被切碎</p>
+            <span class="tag"
+              ><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 6h9M9 12h9M9 18h9" />
+                <path d="m4 6 1.5 1.5L8 5" />
+                <path d="m4 12 1.5 1.5L8 11" />
+                <path d="m4 18 1.5 1.5L8 17" /></svg
+              >也许能接上</span
+            >
+          </div>
+        </article>
+
+        <div class="arrow" aria-hidden="true">
+          <svg viewBox="0 0 26 44" class="ic">
+            <path d="M13 3v34" />
+            <path d="m5 30 8 9 8-9" />
+          </svg>
+        </div>
+
+        <article class="card c3">
+          <span class="num">3</span>
+          <div>
+            <p class="say"><b>它问：</b>这两个<q>「分配」</q>是一回事吗？</p>
+          </div>
+        </article>
+
+        <div class="last">
+          <i aria-hidden="true"></i>
+          <p>接不接、怎么答，你说了算</p>
+          <i aria-hidden="true"></i>
+        </div>
+      </div>
+    </main>
+
+    <div class="corner">v0.1.0 alpha · macOS</div>
+  </body>
+</html>

@@ -1,0 +1,111 @@
+/* 轻叩伴读 TapAlong · 小红书配图 · 统一设计变量
+   底色沿用 gif-storyboard 品牌米白 0xF7F3EC；
+   纸面 / 墨色 / 苔绿取自产品 wireframes 的界面质感。 */
+:root {
+  --bg: #f7f3ec;
+  --paper: #fffefa;
+  --paper-deep: #f3f0e9;
+  --paper-line: #f0ece4;
+  --ink: #292824;
+  --ink-soft: #69655d;
+  --ink-faint: #9d988f;
+  --line: #e5e0d6;
+  --moss: #4f765d;
+  --moss-deep: #3e5f4b;
+  --moss-soft: #e9efe8;
+  --user-bubble: #efebe3;
+  --serif:
+    'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', STSong, Georgia,
+    'Times New Roman', serif;
+  --sans:
+    'PingFang SC', 'Noto Sans SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+    system-ui, sans-serif;
+  --mono: 'SF Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+html,
+body {
+  width: 1080px;
+  height: 1440px;
+  overflow: hidden;
+  background: var(--bg);
+}
+body {
+  font-family: var(--sans);
+  color: var(--ink);
+  position: relative;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* —— 四张统一的体系：书页细线框 + 顶部品牌行 + 右下状态角标 —— */
+.frame {
+  position: absolute;
+  inset: 42px;
+  border: 1.5px solid var(--line);
+  pointer-events: none;
+}
+.brandline {
+  position: absolute;
+  top: 76px;
+  left: 88px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  color: var(--ink-soft);
+}
+.brandline .mark {
+  width: 34px;
+  height: 34px;
+  color: var(--moss);
+  flex: none;
+}
+.brandline b {
+  font-weight: 600;
+  font-size: 24px;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+.brandline i {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 17px;
+  letter-spacing: 0.24em;
+  color: var(--ink-soft);
+  transform: translateY(1px);
+}
+.corner {
+  position: absolute;
+  right: 88px;
+  bottom: 70px;
+  font-family: var(--mono);
+  font-size: 19px;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+}
+
+.stage {
+  position: absolute;
+  inset: 42px;
+  padding: 106px 72px 96px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 线性图标：24 网格 / 2px 圆头描边 */
+.ic {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 全角标点悬挂：行尾逗号的墨迹偏左，整行视觉右移半格回中 */
+.tco {
+  transform: translateX(0.35em);
+}

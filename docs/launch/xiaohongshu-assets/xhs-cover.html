@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="dsh-design" content="poster 1080x1440" />
+    <title>首图封面 · 轻叩伴读 TapAlong</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <style>
+      .stage {
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 0;
+      }
+      .tap-mark {
+        width: 60px;
+        height: 60px;
+        color: var(--moss);
+        margin-bottom: 44px;
+      }
+
+      .display {
+        font-family: var(--serif);
+        font-weight: 900;
+        font-size: 160px;
+        line-height: 1.22;
+        letter-spacing: 0.015em;
+        color: var(--ink);
+      }
+      .display .ln {
+        display: block;
+      }
+      .display .u {
+        position: relative;
+        display: inline-block;
+        color: var(--moss-deep);
+      }
+      .display .u svg {
+        position: absolute;
+        left: 2%;
+        bottom: -26px;
+        width: 96%;
+        height: 26px;
+      }
+
+      .rule {
+        width: 56px;
+        height: 2px;
+        background: var(--line);
+        margin: 56px 0 48px;
+      }
+
+      .product {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font-size: 27px;
+        font-weight: 500;
+        letter-spacing: 0.02em;
+        color: var(--ink-soft);
+      }
+      .product .ic {
+        width: 30px;
+        height: 30px;
+        color: var(--moss);
+        flex: none;
+      }
+      .product em {
+        font-style: normal;
+        font-family: var(--mono);
+        font-weight: 400;
+        color: var(--ink-soft);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame"></div>
+
+    <header class="brandline">
+      <svg class="mark" viewBox="0 0 34 34" aria-hidden="true">
+        <circle cx="17" cy="22.5" r="3.2" fill="currentColor" />
+        <path class="ic" d="M10.6 15.6a9 9 0 0 1 12.8 0" />
+        <path class="ic" d="M6.8 11.2a14.4 14.4 0 0 1 20.4 0" />
+      </svg>
+      <b>轻叩伴读</b><i>TAPALONG</i>
+    </header>
+
+    <main class="stage">
+      <svg class="tap-mark" viewBox="0 0 34 34" aria-hidden="true">
+        <circle cx="17" cy="22.5" r="3.2" fill="currentColor" />
+        <path class="ic" d="M10.6 15.6a9 9 0 0 1 12.8 0" />
+        <path class="ic" d="M6.8 11.2a14.4 14.4 0 0 1 20.4 0" />
+      </svg>
+
+      <h1 class="display">
+        <span class="ln tco">先回应，</span>
+        <span class="ln tco">再追问，</span>
+        <span class="ln"
+          ><span class="u"
+            >不代写<svg viewBox="0 0 440 26" aria-hidden="true">
+              <path
+                d="M6 18 C 118 7, 322 6, 434 13"
+                fill="none"
+                stroke="var(--moss)"
+                stroke-width="9"
+                stroke-linecap="round"
+                opacity=".32"
+              /></svg></span
+        ></span>
+      </h1>
+
+      <div class="rule" aria-hidden="true"></div>
+
+      <p class="product">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M12 5.5C10 3.9 6.8 3.4 4 4v13.6c2.8-.6 6-.1 8 1.4 2-1.5 5.2-2 8-1.4V4c-2.8-.6-6-.1-8 1.5Z"
+          />
+          <path d="M12 5.5V19" />
+        </svg>
+        轻叩伴读 <em>TapAlong</em>&nbsp;· 不肯替你写的读书伴读
+      </p>
+    </main>
+
+    <div class="corner">v0.1.0 alpha · macOS</div>
+  </body>
+</html>
