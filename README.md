@@ -159,6 +159,11 @@ This is a placeholder, not a promise or a schedule:
 
 The full index is [docs/README.md](docs/README.md).
 
+- **Website:** <https://longtengsong.github.io/tap-along/> — available once the
+  GitHub Pages deployment is live (built from [`website/`](website/)).
+- **Downloads:** grab the latest build from
+  [Releases](https://github.com/longtengsong/tap-along/releases/latest).
+
 - [Design notes](docs/design/) — interaction design, architecture, prompt
   engineering, localization, and other design documents (mostly Chinese).
 - [Internal notes](docs/internal/) — historical plans, release reviews, and

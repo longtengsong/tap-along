@@ -1,0 +1,67 @@
+name: Release
+
+# Builds the macOS (arm64) zip with Electron Forge and attaches it to a
+# GitHub Release. Triggered by pushing a v* tag or manually with a tag name.
+# The tag must already exist for manual runs (the checkout uses it).
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to release, e.g. v0.1.0'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Make macOS zip and publish release
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository at the release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        # No explicit version: pnpm/action-setup reads `packageManager`
+        # (pnpm@11.7.0) from package.json.
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Cache Electron downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/electron
+          key: electron-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Make distributable
+        run: npm run make
+
+      - name: List build output
+        run: ls -l out/make/zip/darwin/arm64/
+
+      - name: Upload zip to a GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: ${{ inputs.tag || github.ref_name }}
+          files: out/make/zip/darwin/arm64/*.zip
+          prerelease: true
