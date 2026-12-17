@@ -2,6 +2,8 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
+![轻叩伴读演示](docs/launch/gif/tap-along-demo.gif)
+
 > A local-first reading companion that asks questions instead of writing for you.
 
 TapAlong is a small desktop app for thinking alongside your reading. You jot down a
