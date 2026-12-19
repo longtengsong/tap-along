@@ -58,7 +58,7 @@ jobs:
       - name: List build output
         run: |
           ls -l out/make/zip/darwin/arm64/
-          ls -l out/make/dmg/darwin/arm64/
+          ls -l out/make/dmg/arm64/
 
       - name: Upload zip and dmg to a GitHub Release
         uses: softprops/action-gh-release@v2
@@ -67,5 +67,5 @@ jobs:
           name: ${{ inputs.tag || github.ref_name }}
           files: |
             out/make/zip/darwin/arm64/*.zip
-            out/make/dmg/darwin/arm64/*.dmg
+            out/make/dmg/arm64/*.dmg
           prerelease: true
