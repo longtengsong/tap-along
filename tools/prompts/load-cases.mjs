@@ -59,5 +59,6 @@ export const buildPromptMessages = (fixture, testCase) => {
     compressedPages: testCase.compressedPages,
     userText: testCase.userText,
     maintenanceKind,
+    discipline: testCase.discipline,
   });
 };

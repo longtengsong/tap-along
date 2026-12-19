@@ -103,6 +103,8 @@ test('初始化数据库时应启用 WAL、页边表及索引', async (t) => {
       'teaching_round_count',
       'created_at',
       'updated_at',
+      // 增量迁移列（ensureColumn 追加在表尾）。
+      'discipline_state',
     ],
     '页边表字段应符合数据模型',
   );

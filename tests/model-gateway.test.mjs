@@ -443,6 +443,65 @@ test('图片读取失败时应保留文本占位并继续请求', async () => {
   ]);
 });
 
+test('zhipu 通道小预算请求应注入 thinking disabled，其他通道与大预算不注入', async () => {
+  const zhipuConfig = {
+    id: 'zhipu',
+    baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+    model: 'glm-5.3-flash',
+    apiKey: 'sk-zhipu-secret',
+  };
+  const okFetch = async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ choices: [{ message: { content: 'ok' } }] }),
+  });
+
+  // 命中①：zhipu 预设 + 分类预算（120）→ 注入 thinking:{type:'disabled'}。
+  const zhipu = createGateway({
+    resolveActive: async () => ({ ok: true, config: zhipuConfig }),
+    fetchImpl: okFetch,
+  });
+  await zhipu.gateway.complete([{ role: 'user', content: 'hi' }], {
+    requestId: 'zhipu-classify',
+    maxTokens: 120,
+  });
+  assert.deepEqual(JSON.parse(zhipu.calls[0].init.body).thinking, {
+    type: 'disabled',
+  });
+
+  // 命中②：custom 通道但 baseUrl 指向 bigmodel.cn → 同样注入。
+  const bigmodelCustom = createGateway({
+    resolveActive: async () => ({
+      ok: true,
+      config: { ...zhipuConfig, id: 'custom' },
+    }),
+    fetchImpl: okFetch,
+  });
+  await bigmodelCustom.gateway.complete([{ role: 'user', content: 'hi' }], {
+    maxTokens: 120,
+  });
+  assert.deepEqual(JSON.parse(bigmodelCustom.calls[0].init.body).thinking, {
+    type: 'disabled',
+  });
+
+  // 不命中①：非 zhipu 通道同预算不注入。
+  const other = createGateway({ fetchImpl: okFetch });
+  await other.gateway.complete([{ role: 'user', content: 'hi' }], {
+    maxTokens: 120,
+  });
+  assert.equal('thinking' in JSON.parse(other.calls[0].init.body), false);
+
+  // 不命中②：zhipu 超出结构化预算封顶不注入。
+  const large = createGateway({
+    resolveActive: async () => ({ ok: true, config: zhipuConfig }),
+    fetchImpl: okFetch,
+  });
+  await large.gateway.complete([{ role: 'user', content: 'hi' }], {
+    maxTokens: 2000,
+  });
+  assert.equal('thinking' in JSON.parse(large.calls[0].init.body), false);
+});
+
 const createConfigFixture = () => {
   const store = {
     value: undefined,

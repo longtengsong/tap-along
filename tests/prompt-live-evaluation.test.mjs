@@ -57,7 +57,7 @@ const createOutput = () => {
 };
 
 test('Prompt 用例加载器应支持筛选、去重和未知编号报错', () => {
-  assert.equal(selectPromptCases(fixture).length, 14);
+  assert.equal(selectPromptCases(fixture).length, 18);
   assert.deepEqual(
     selectPromptCases(fixture, ['en-ask', 'zh-ask']).map(
       (testCase) => testCase.id,

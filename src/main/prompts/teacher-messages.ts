@@ -3,6 +3,7 @@ import type { ResearchEvidence } from '../../shared/search.ts';
 import type { PromptCatalogValues } from '../../shared/prompts.ts';
 import type { GuidanceRelatedNote } from '../../shared/guidance.ts';
 import { PROMPT_CATALOG } from './catalog.ts';
+import { escapePromptData } from './teacher-context.ts';
 import { buildResearchMessages } from './research.ts';
 import {
   buildCompressedPageContext,
@@ -17,6 +18,15 @@ import {
   type CompressedPagePrompt,
 } from './teacher-context.ts';
 
+export interface DisciplineTurnInput {
+  /** 开场问题；null ⇒ 省略 goalPreamble。 */
+  sessionGoal: string | null;
+  /** 非默认动作的回合指令（渲染后）；默认推进轮为 null。 */
+  instruction: string | null;
+  /** 违例重试时追加的说明。 */
+  retryNote?: string;
+}
+
 export interface TeacherPromptInput {
   page: PageSnapshot;
   userText: string;
@@ -26,6 +36,8 @@ export interface TeacherPromptInput {
   research?: ResearchEvidence[];
   /** guidance 建议为空时的最近笔记兜底；会话背景非空时整体忽略。 */
   recentNotes?: GuidanceRelatedNote[];
+  /** 纪律回合指令（ask 模式注入消息末尾；resume/maintenance/research 不消费）。 */
+  discipline?: DisciplineTurnInput;
 }
 
 const normalizeCompressedPages = (pages: CompressedPagePrompt[]) => {
@@ -95,8 +107,41 @@ const buildTimeline = (
     options,
   );
 
+/**
+ * 纪律注入块（技术方案 §6.3）：goalPreamble＋回合指令＋重试说明拼接为一条
+ * system 权威指令，置于用户最新消息之后（对抗轮次稀释）；无内容则不注入。
+ */
+const buildDisciplineBlock = (
+  discipline: DisciplineTurnInput | undefined,
+  promptCatalog: PromptCatalogValues,
+): string => {
+  if (!discipline) {
+    return '';
+  }
+
+  const goalPreamble = discipline.sessionGoal
+    ? promptCatalog.teacher.turnDirectives.goalPreamble.replaceAll(
+        // 会话目标是用户内容，注入前转义（与 teacher-context 同款口径）。
+        '{{question}}',
+        escapePromptData(discipline.sessionGoal),
+      )
+    : null;
+  const retryNote = discipline.retryNote?.trim() ? discipline.retryNote : null;
+  const block = [goalPreamble, discipline.instruction, retryNote]
+    .filter((part): part is string => Boolean(part && part.trim()))
+    .join('\n');
+
+  return block.trim();
+};
+
 export const buildTeacherMessages = (
-  { page, userText, compressedPages = [], recentNotes }: TeacherPromptInput,
+  {
+    page,
+    userText,
+    compressedPages = [],
+    recentNotes,
+    discipline,
+  }: TeacherPromptInput,
   promptCatalog: PromptCatalogValues = PROMPT_CATALOG,
 ): ChatMessage[] => {
   const normalizedCompressedPages = normalizeCompressedPages(compressedPages);
@@ -123,6 +168,11 @@ export const buildTeacherMessages = (
 
   if (!userTextInHistory) {
     messages.push({ role: 'user', content: userText });
+  }
+
+  const disciplineBlock = buildDisciplineBlock(discipline, promptCatalog);
+  if (disciplineBlock) {
+    messages.push({ role: 'system', content: disciplineBlock });
   }
 
   return messages;

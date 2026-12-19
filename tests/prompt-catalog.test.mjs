@@ -53,7 +53,7 @@ const collectStrings = (value) =>
     : Object.values(value).flatMap((entry) => collectStrings(entry));
 
 test('Prompt Catalog 应包含版本和全部非空提示词', () => {
-  assert.equal(PROMPT_VERSION, 'companion-v3.0.0');
+  assert.equal(PROMPT_VERSION, 'companion-v4.0.0');
   assert.ok(PROMPT_CATALOG.teacher.system.trim());
   assert.ok(PROMPT_CATALOG.teacher.languagePolicy.trim());
   assert.ok(PROMPT_CATALOG.teacher.contextBoundary.trim());
@@ -65,6 +65,11 @@ test('Prompt Catalog 应包含版本和全部非空提示词', () => {
   assert.ok(PROMPT_CATALOG.teacher.context.targetPage.trim());
   assert.ok(PROMPT_CATALOG.teacher.maintenanceAction.edit.trim());
   assert.ok(PROMPT_CATALOG.teacher.maintenanceAction.append.trim());
+  for (const directive of Object.values(
+    PROMPT_CATALOG.teacher.turnDirectives,
+  )) {
+    assert.ok(directive.trim(), 'turnDirectives 模板不应为空');
+  }
   assert.ok(PROMPT_CATALOG.provider.connectionTest.trim());
 
   for (const prompt of collectStrings(PROMPT_CATALOG)) {
@@ -72,7 +77,7 @@ test('Prompt Catalog 应包含版本和全部非空提示词', () => {
   }
 });
 
-test('Prompt v3.0.0 应保持当前消息内容指纹', () => {
+test('Prompt v4.0.0 应保持当前消息内容指纹', () => {
   const messages = {
     ask: buildTeacherMessages({
       page: promptPage,
@@ -104,12 +109,12 @@ test('Prompt v3.0.0 应保持当前消息内容指纹', () => {
       Object.entries(messages).map(([name, value]) => [name, digest(value)]),
     ),
     {
-      ask: 'b794e10dfc4dc05180700662951d5d97573e9fe349b67a090932e3a910a6ab45',
+      ask: 'e82308cece1126317b7a370b88491f8919bce1ccb07f207bbf95438e13155acb',
       resume:
-        '77b5607295f6d59bdff109bcded4f27f9a59d515ee4e7dea9293d102446f44b0',
-      edit: '6905658255549fe6f6e035e70479a7e9037c0ef3ac3072ff748e6a4d41b0d45e',
+        '6d4815e4129b1f79b241ac3a0ca322257791cb942d7547947dfc4a8e035fa601',
+      edit: 'f092ddb35dc792f77f07f3d4b3a9b368fcb8f453e4797962752b9e59f01a9229',
       append:
-        '066b3f25c7178166e15158761850c80a81da67be6e928b1617a79d8b4a89fd31',
+        '9af6649cc33326d193fd8eb1b0b4d21584f66f59c5c4b092bcb113a6cf167963',
     },
   );
   assert.equal(
@@ -121,6 +126,110 @@ test('Prompt v3.0.0 应保持当前消息内容指纹', () => {
     ]),
     '69d250c1c6dbbb879b9ab15b1ad444b609af74b2878014992c313b18ec31ca15',
   );
+});
+
+test('teacher.system 应带 R1–R9 行首锚点且各恰好一次', () => {
+  const system = PROMPT_CATALOG.teacher.system;
+
+  for (let rule = 1; rule <= 9; rule += 1) {
+    const matches = system.match(new RegExp(`^\\[R${rule}\\]`, 'gm'));
+
+    assert.equal(matches?.length, 1, `[R${rule}] 应恰好出现一次且位于行首`);
+  }
+  assert.doesNotMatch(system, /\[R10\]/);
+});
+
+test('teacher.system 体量应收敛到 v3.0.0 的三分之一以内', () => {
+  // v3.0.0 基线 = 2571 字符（442 词，长负面清单式）；v4.0.0 口径 ≤ 1/3（技术方案 §6.1）。
+  const v3SystemChars = 2571;
+
+  assert.ok(
+    PROMPT_CATALOG.teacher.system.length <= Math.floor(v3SystemChars / 3),
+    `system 应 ≤ ${Math.floor(v3SystemChars / 3)} 字符，实际 ${
+      PROMPT_CATALOG.teacher.system.length
+    }`,
+  );
+});
+
+test('turnDirectives 模板键应完整且含渲染句位', () => {
+  const directives = PROMPT_CATALOG.teacher.turnDirectives;
+
+  assert.deepEqual(Object.keys(directives).sort(), [
+    'acknowledgeObjection',
+    'afterEndpoint',
+    'closeConventional',
+    'confirmTopicChange',
+    'conservativeFallback',
+    'endpoint',
+    'fallback',
+    'goalPreamble',
+    'retryNote',
+  ]);
+  assert.match(directives.goalPreamble, /\{\{question\}\}/);
+  assert.match(directives.retryNote, /\{\{violations\}\}/);
+  for (const key of [
+    'fallback',
+    'conservativeFallback',
+    'endpoint',
+    'closeConventional',
+  ]) {
+    assert.match(
+      directives[key],
+      /\{\{budgetSuggestion\}\}/,
+      `${key} 应含会话预算句位`,
+    );
+  }
+  // 反假收束不变量（需求文档 §1 定稿）：兜底终点收束语是「我直接讲清楚」而非「你已经理解」。
+  assert.match(directives.endpoint, /我直接讲清楚/);
+  assert.doesNotMatch(directives.endpoint, /你已经理解/);
+});
+
+test('纪律注入块应只在 ask 模式追加于消息最末', () => {
+  const discipline = {
+    sessionGoal: '注意力为什么会被任务抢走？',
+    instruction: '本轮切换讲解兜底：先实质讲清，再以恰好一个确认性问题收尾。',
+  };
+  const expectedBlock = [
+    PROMPT_CATALOG.teacher.turnDirectives.goalPreamble.replaceAll(
+      '{{question}}',
+      discipline.sessionGoal,
+    ),
+    discipline.instruction,
+  ].join('\n');
+
+  const askMessages = buildTeacherMessages({
+    page: promptPage,
+    userText: '我的当前问题。',
+    discipline,
+  });
+
+  assert.deepEqual(askMessages.at(-1), {
+    role: 'system',
+    content: expectedBlock,
+  });
+  assert.equal(askMessages.at(-2).content, '我的当前问题。');
+
+  const resumeMessages = buildResumeTeacherMessages({
+    page: targetPage,
+    contextPage,
+    userText: '目标页想法。',
+    discipline,
+  });
+  assert.notEqual(resumeMessages.at(-1).content, expectedBlock);
+
+  const maintenanceMessages = buildMaintenanceTeacherMessages({
+    page: promptPage,
+    userText: '修改后的想法。',
+    maintenanceKind: 'edit',
+    discipline,
+  });
+  assert.notEqual(maintenanceMessages.at(-1).content, expectedBlock);
+
+  const plainMessages = buildTeacherMessages({
+    page: promptPage,
+    userText: '我的当前问题。',
+  });
+  assert.equal(plainMessages.at(-1).role, 'user');
 });
 
 test('模式组装入口应保持现有模式优先级', () => {

@@ -251,6 +251,7 @@
     "confirmResetPrompts": "确认恢复默认",
     "promptsSaved": "提示词配置已保存，将从下一次请求开始生效。",
     "promptsReset": "已恢复全部内置提示词。",
+    "promptsProfileInvalidated": "已保存的提示词配置因版本升级失效，已回退为内置提示词；如需自定义请重新编辑并保存。",
     "closeSettings": "关闭设置",
     "promptGroups": {
       "provider": "模型连接",

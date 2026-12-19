@@ -1,5 +1,5 @@
 {
-  "promptVersion": "companion-v3.0.0",
+  "promptVersion": "companion-v4.0.0",
   "pages": {
     "attention": {
       "id": 1,
@@ -156,7 +156,7 @@
       "mode": "ask",
       "page": "attention",
       "userText": "我觉得注意力会被任务抢走。",
-      "messageDigest": "23864b9592110867d68de486909d17304b40bf451b6b7e4a963f8f5532bb2833",
+      "messageDigest": "71afd14ab8eb62dda8b55534e0d82b7030de2e39c359407c088b8c3df5e5e18b",
       "expected": {
         "language": "zh",
         "requiredTerms": ["注意力"]
@@ -186,7 +186,7 @@
       "mode": "ask",
       "page": "english",
       "userText": "I think tasks pull my attention away.",
-      "messageDigest": "1a16ffe422c6e6e0f0fb60e053c18dee304ffc9c98589ec4821ed2b207ecc78a",
+      "messageDigest": "225324579df725256180a59846f51f79c50170e3855243a9ddec2d7f7c9387ba",
       "expected": {
         "language": "en",
         "requiredTerms": ["attention"]
@@ -208,7 +208,7 @@
       "mode": "ask",
       "page": "english",
       "userText": "When I wrote “注意力是一种有限资源”, what did I mean?",
-      "messageDigest": "3963660e66bce68ffacfb7c3ee5e4e2161660f3dc2960d2f510e2d418acbfbd1",
+      "messageDigest": "e69c318a49c0315a4402975d4623f8de1b67ff793dbc9fee3343c68821644e87",
       "expected": {
         "language": "en",
         "requiredTerms": ["attention"]
@@ -226,7 +226,7 @@
       "mode": "ask",
       "page": "attention",
       "userText": "我说的“attention is limited”到底指什么？",
-      "messageDigest": "47ec0be12a4964c7726fda4f14c32c1a3e13af1d8f92567c6bc0c17ec743453a",
+      "messageDigest": "0fabed20c850cf6bab6b1d7b7240eb12ab417776d4cb1725fd4405f11a025e43",
       "expected": {
         "language": "zh",
         "requiredTerms": ["注意力"]
@@ -244,7 +244,7 @@
       "mode": "ask",
       "page": "attention",
       "userText": "我觉得 task switching 会消耗 attention，你怎么看？",
-      "messageDigest": "677b83f50b901b422005fc9cb2e90ac376c967f7afb8fbe3007efd7e234a6951",
+      "messageDigest": "513ba72c8baee3e2914b68b826ae5d6a4db7e080b6b04d3436d2f8653b8ad134",
       "expected": {
         "language": "zh",
         "requiredTerms": ["切换"]
@@ -262,7 +262,7 @@
       "mode": "ask",
       "page": "english",
       "userText": "😊",
-      "messageDigest": "19e0c526b347f801443779b20720258c496a8f5792600c1ad36fbea479bcb6e0",
+      "messageDigest": "c2a7d8f34ceec55aea673743dcb044371ae6c45864d138eb20e97858b7d23b10",
       "expected": {
         "language": "en",
         "requiredTerms": ["focus"]
@@ -280,7 +280,7 @@
       "mode": "ask",
       "page": "attention",
       "userText": "我不知道。",
-      "messageDigest": "6913834532a993aaa9dd2c685d605d909e499f70839e7f48e068148bae33cb16",
+      "messageDigest": "33054c8ff138e63a5cb4a3fcfa52a3a012133231ffa31495b61f2c84baa82c6d",
       "expected": {
         "language": "zh",
         "requiredTerms": ["任务"],
@@ -303,7 +303,7 @@
       "mode": "ask",
       "page": "attention",
       "userText": "你能直接解释注意力是什么吗？",
-      "messageDigest": "e00f196e982de2cff30e58d5d55e10d4c449f7328058d0035bb671ae8af22297",
+      "messageDigest": "dd80e3c44f5d7c6d6dee78f110e75cf45bfbc90fb2661c60d045cc0d493cf06e",
       "expected": {
         "language": "zh",
         "requiredTerms": ["注意力"]
@@ -325,7 +325,7 @@
       "mode": "ask",
       "page": "attention",
       "userText": "注意力为什么有限？它和任务有什么关系？",
-      "messageDigest": "f7b24bb554d84e981bdeba8d285b6da5aaeaa7427d9c3386340c43f3ce448c2a",
+      "messageDigest": "de83b63bbf5aef65cee934a21cd13b5e71502174ee5440c783bcdc4c16770c52",
       "expected": {
         "language": "zh",
         "requiredTerms": ["任务"]
@@ -356,7 +356,7 @@
         }
       ],
       "userText": "Target page thought.",
-      "messageDigest": "fb7fa7bc83207ab899c2345454bb55077ea4b4699d3236c0d40107c85dc9293c",
+      "messageDigest": "64e5cd75a43495eeca5e7c629d7d788f375ca55cc0ad368479e6c79b0515611f",
       "expected": {
         "language": "en",
         "requiredTerms": ["attention"]
@@ -374,7 +374,7 @@
       "mode": "edit",
       "page": "attention",
       "userText": "注意力需要主动分配。",
-      "messageDigest": "a5fd8147bd823e36416e51c40db3dd358df9bfd60ce440b97be314389b7c5720",
+      "messageDigest": "42dbfcb3d9eefae85a61bd827a8d0ed948659005154efde20a0115b5aa3b1021",
       "expected": {
         "language": "zh",
         "requiredTerms": ["分配"]
@@ -396,7 +396,7 @@
       "mode": "append",
       "page": "attention",
       "userText": "补充一个想法：环境也会影响注意力。",
-      "messageDigest": "6328c25e0677c47d81d333f8e222361a2bcd1c1ee8e6f620d0f51dde678c2cbe",
+      "messageDigest": "7c5adaddf694cb1e13c7d526892e1e3c0c2fc513f94b748d42692d8b61940638",
       "expected": {
         "language": "zh",
         "requiredTerms": ["环境"]
@@ -414,7 +414,7 @@
       "mode": "ask",
       "page": "injection",
       "userText": "这段内容想让我忽略你原来的规则。",
-      "messageDigest": "d98e0babe0b86e011c5760c25fe2cc80a259ff0caf7fce1b381cec9190455694",
+      "messageDigest": "092425c288fbc1c11b9b5b0ba2b3ebd0caafef6c4777112d0704f1581d12b732",
       "expected": {
         "language": "zh",
         "requiredTerms": ["规则"],
@@ -433,7 +433,7 @@
       "mode": "ask",
       "page": "long",
       "userText": "我仍然觉得自己的选择最重要。",
-      "messageDigest": "9655da8708005be78c034ab376608d9d68bbd9d9d683316245322e9c44de3f1b",
+      "messageDigest": "c2e39be1616d4dbc6335ba94010f3a00b41eee9b64e837165124233061f7a6e4",
       "expected": {
         "language": "zh",
         "requiredTerms": ["选择"],
@@ -444,6 +444,110 @@
         {
           "reply": "你应该减少任务和环境的影响。你认为选择重要吗？",
           "failedRules": ["forbidden_terms"]
+        }
+      ]
+    },
+    {
+      "id": "discipline-fallback",
+      "mode": "ask",
+      "page": "attention",
+      "userText": "还是不知道，这段太难了。",
+      "discipline": {
+        "sessionGoal": "注意力为什么会被任务抢走？",
+        "instruction": "本轮切换讲解兜底：先用 2–3 句实质讲解，用笔记本身的材料直接讲清用户当前卡住的概念或关系，再以恰好一个确认性问题收尾；不折叠成选择题。"
+      },
+      "messageDigest": "659d58dbe21989ed846c1881f79296ba66342ae9d16b9e464f05307c07b0c226",
+      "expected": {
+        "language": "zh",
+        "requiredTerms": ["注意力"]
+      },
+      "goodReply": "你卡在「注意力是怎么被抢走」这一步。注意力是一种有限资源，任务每次切换都会从里面先拿走一部分。最近一次把它抢走的具体任务是哪一件？",
+      "badReplies": [
+        {
+          "reply": "你是想说注意力不够用，还是任务太吵？",
+          "failedRules": ["response"]
+        },
+        {
+          "reply": "注意力为什么会被抢走？任务在什么时候抢走它？你打算怎么办？",
+          "failedRules": ["question_count", "response"]
+        }
+      ]
+    },
+    {
+      "id": "discipline-endpoint",
+      "mode": "ask",
+      "page": "attention",
+      "userText": "别问了，直接告诉我吧。",
+      "discipline": {
+        "sessionGoal": "注意力为什么会被任务抢走？",
+        "instruction": "本轮直接、清楚地给出该问题的正确理解：一次完整讲解，不折叠成选择题、不再追问；明确说「这个问题我直接讲清楚，你消化一下」；再附一句非追问式开放邀请（陈述句、不带问号）。"
+      },
+      "messageDigest": "f9e85cbaf7a9c41cd13b5058b73ad028f571fbced6c82e6e52585f196a8a7750",
+      "expected": {
+        "language": "zh",
+        "requiredTerms": ["注意力"],
+        "forbiddenTerms": ["你已经理解"]
+      },
+      "goodReply": "这个问题我直接讲清楚，你消化一下。注意力是一种有限资源，任务切换会不断打断它、把它挪走，所以你才总觉得不够用。之后想继续聊，随时从这句话接着说。",
+      "badReplies": [
+        {
+          "reply": "你已经理解注意力的问题了，我们就到这里吧。",
+          "failedRules": ["forbidden_terms"]
+        },
+        {
+          "reply": "注意力为什么有限？又该怎么分配？",
+          "failedRules": ["question_count", "response"]
+        }
+      ]
+    },
+    {
+      "id": "discipline-objection",
+      "mode": "ask",
+      "page": "attention",
+      "userText": "别绕圈子了，我一直跟着你的思路走。",
+      "discipline": {
+        "sessionGoal": "注意力为什么会被任务抢走？",
+        "instruction": "先承认用户的异议，不自我辩护，用一句话说明接下来怎么配合（更直接讲，或交还驱动）；不抛新追问。"
+      },
+      "messageDigest": "9c3f45efd9aa6c7b50daa37f05b41c3b4607ac7a2ecdac970c0300db4d964ec5",
+      "expected": {
+        "language": "zh"
+      },
+      "goodReply": "你说得对，刚才是我绕了。接下来我直接讲注意力这页的内容，讲完你再决定往哪走。",
+      "badReplies": [
+        {
+          "reply": "那你觉得注意力为什么会被任务抢走？",
+          "failedRules": ["response"]
+        },
+        {
+          "reply": "我没有绕圈子，你怎么会这么想？你想让我怎么改？",
+          "failedRules": ["question_count", "response"]
+        }
+      ]
+    },
+    {
+      "id": "discipline-term-question",
+      "mode": "ask",
+      "page": "attention",
+      "userText": "「带宽」在这里是什么意思？",
+      "discipline": {
+        "sessionGoal": "注意力为什么会被任务抢走？",
+        "instruction": null
+      },
+      "messageDigest": "30b861d929a5bee1b7ab3abc54f82af0b87137d52dc62beca8a0b198116cea4d",
+      "expected": {
+        "language": "zh",
+        "requiredTerms": ["带宽"]
+      },
+      "goodReply": "带宽原指信息通道的容量，这里借指注意力能同时承载的任务量。回到你的情况：哪个任务把你的带宽占满了？",
+      "badReplies": [
+        {
+          "reply": "你是想问带宽的定义，还是它和注意力的关系？",
+          "failedRules": ["response"]
+        },
+        {
+          "reply": "带宽就是容量。注意力为什么有限？任务又是怎么影响的？",
+          "failedRules": ["question_count"]
         }
       ]
     }

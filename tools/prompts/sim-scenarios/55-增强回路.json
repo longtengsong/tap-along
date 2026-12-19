@@ -1,0 +1,8 @@
+{
+  "id": "55",
+  "title": "增强回路",
+  "note": "增强回路\n系统的存量越大，存量的流入量就越多，导致存量进一步变得更大；反之亦然。总之，增强回路会强化系统原有的变化态势。",
+  "openingQuestion": "你写的“增强回路”，能结合一个具体例子再展开说说吗？",
+  "rounds": 7,
+  "source": "批4 归因实验夹具 #55（/tmp/attribution-exp/fixtures/conversations.json 快照导出，2026-12-18）"
+}

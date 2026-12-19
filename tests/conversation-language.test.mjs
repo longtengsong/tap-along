@@ -82,17 +82,14 @@ test('中文关键词应截取首个完整短句而不是前六个字', () => {
 });
 
 test('真实模型 Prompt 应要求跟随最新用户语言并中文优先', () => {
-  assert.match(PROMPT_CATALOG.teacher.system, /respond substantively/);
-  assert.match(
-    PROMPT_CATALOG.teacher.system,
-    /at most one concrete follow-up question/,
-  );
-  assert.match(PROMPT_CATALOG.teacher.system, /the session's guiding question/);
-  assert.doesNotMatch(
-    PROMPT_CATALOG.teacher.system,
-    /Do not change the subject/,
-  );
-  assert.match(PROMPT_CATALOG.teacher.system, /Do not answer for the user/);
+  // v4.0.0 起 system 为 R1–R9 锚点短规则（按锚点断言，不依赖措辞）；
+  // 回复语言裁决只在 languagePolicy，system 不得指定回复语言。
+  for (let rule = 1; rule <= 9; rule += 1) {
+    assert.match(
+      PROMPT_CATALOG.teacher.system,
+      new RegExp(`^\\[R${rule}\\]`, 'm'),
+    );
+  }
   assert.doesNotMatch(PROMPT_CATALOG.teacher.system, /respond in Chinese/);
   assert.match(PROMPT_CATALOG.teacher.languagePolicy, /user writes their/);
   assert.match(PROMPT_CATALOG.teacher.languagePolicy, /quoted notes/);

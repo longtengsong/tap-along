@@ -64,6 +64,8 @@ import {
 } from './main/services/search-config';
 import { WebSearchService } from './main/services/web-search';
 import { createIntentRouter } from './main/services/intent-router';
+import { createTurnClassifier } from './main/services/discipline/classifier';
+import { createTurnDiscipline } from './main/services/discipline/coordinator';
 import { ResearchService } from './main/services/research';
 import { ModelTitleGenerator } from './main/services/title-generator';
 import { TitleService } from './main/services/title-service';
@@ -407,6 +409,16 @@ if (!hasSingleInstanceLock) {
       registerGuidanceHandlers(ipcMain, guidanceService);
       registerSearchHandlers(ipcMain, searchConfigService, webSearchService);
       registerShellHandlers(ipcMain, (url) => shell.openExternal(url));
+      // 教师纪律外置（技术方案 §9 批 2）：分类器复用主链 gateway（requestId
+      // 带 #classify 后缀进请求记录），coordinator 装配读状态→分类→裁决。
+      const turnClassifier = createTurnClassifier({
+        configService: providerService,
+        completion: modelGateway,
+      });
+      const turnDiscipline = createTurnDiscipline({
+        classifier: turnClassifier,
+        repository: pagesRepository,
+      });
       registerTeacherHandlers(
         ipcMain,
         new TeacherService(
@@ -419,6 +431,8 @@ if (!hasSingleInstanceLock) {
             inspector: teacherRequestInspector,
           }),
           researchService,
+          turnDiscipline,
+          teacherRequestInspector,
         ),
         teacherRequestInspector,
       );

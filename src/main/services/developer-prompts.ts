@@ -37,8 +37,15 @@ const normalizePromptCatalog = (value: unknown): PromptCatalogValues | null => {
   const { provider, teacher } = value;
   const context = teacher.context;
   const maintenanceAction = teacher.maintenanceAction;
+  const turnDirectives = teacher.turnDirectives;
 
-  if (!isRecord(context) || !isRecord(maintenanceAction)) {
+  if (
+    !isRecord(context) ||
+    !isRecord(maintenanceAction) ||
+    // 收严：v4.0.0 起回合指令模板为必填键；缺键的旧 v3 profile 判无效，
+    // 自动回退默认 catalog（技术方案 §6.5 决策 3），避免旧自定义顶掉新提示词。
+    !isRecord(turnDirectives)
+  ) {
     return null;
   }
 
@@ -57,6 +64,21 @@ const normalizePromptCatalog = (value: unknown): PromptCatalogValues | null => {
   const targetPage = readString(context, 'targetPage');
   const edit = readString(maintenanceAction, 'edit');
   const append = readString(maintenanceAction, 'append');
+  const goalPreamble = readString(turnDirectives, 'goalPreamble');
+  const fallback = readString(turnDirectives, 'fallback');
+  const conservativeFallback = readString(
+    turnDirectives,
+    'conservativeFallback',
+  );
+  const endpoint = readString(turnDirectives, 'endpoint');
+  const acknowledgeObjection = readString(
+    turnDirectives,
+    'acknowledgeObjection',
+  );
+  const closeConventional = readString(turnDirectives, 'closeConventional');
+  const confirmTopicChange = readString(turnDirectives, 'confirmTopicChange');
+  const afterEndpoint = readString(turnDirectives, 'afterEndpoint');
+  const retryNote = readString(turnDirectives, 'retryNote');
 
   if (
     connectionTest === null ||
@@ -70,7 +92,16 @@ const normalizePromptCatalog = (value: unknown): PromptCatalogValues | null => {
     closedPage === null ||
     targetPage === null ||
     edit === null ||
-    append === null
+    append === null ||
+    goalPreamble === null ||
+    fallback === null ||
+    conservativeFallback === null ||
+    endpoint === null ||
+    acknowledgeObjection === null ||
+    closeConventional === null ||
+    confirmTopicChange === null ||
+    afterEndpoint === null ||
+    retryNote === null
   ) {
     return null;
   }
@@ -92,6 +123,17 @@ const normalizePromptCatalog = (value: unknown): PromptCatalogValues | null => {
       maintenanceAction: {
         edit,
         append,
+      },
+      turnDirectives: {
+        goalPreamble,
+        fallback,
+        conservativeFallback,
+        endpoint,
+        acknowledgeObjection,
+        closeConventional,
+        confirmTopicChange,
+        afterEndpoint,
+        retryNote,
       },
     },
   };
@@ -118,6 +160,18 @@ const readStoredProfile = (value: unknown): DeveloperPromptProfile | null => {
     : null;
 };
 
+/**
+ * 「曾保存过的 profile」形态判定（§6.5）：外层结构完整而 catalog 校验不过
+ * （典型＝旧 v3 profile 缺必填新键 turnDirectives）⇒ 因版本升级失效，
+ * 与「从未保存」区分开，供设置页展示回退提示。
+ */
+const isStoredProfileShaped = (value: unknown): boolean =>
+  isRecord(value) &&
+  value.schemaVersion === 1 &&
+  typeof value.basePromptVersion === 'string' &&
+  typeof value.updatedAt === 'string' &&
+  isRecord(value.prompts);
+
 export class DeveloperPromptConfigService {
   private readonly developerMode: Pick<DeveloperModeService, 'get'>;
   private readonly store: DeveloperPromptStore;
@@ -137,7 +191,8 @@ export class DeveloperPromptConfigService {
 
   get(): DeveloperPromptsResult {
     try {
-      const profile = readStoredProfile(this.store.read());
+      const stored = this.store.read();
+      const profile = readStoredProfile(stored);
 
       return {
         ok: true,
@@ -145,6 +200,9 @@ export class DeveloperPromptConfigService {
         defaultPrompts: PROMPT_CATALOG,
         basePromptVersion: profile?.basePromptVersion ?? PROMPT_VERSION,
         hasSavedProfile: profile !== null,
+        ...(profile === null && isStoredProfileShaped(stored)
+          ? { profileInvalidated: true }
+          : {}),
       };
     } catch {
       return { ok: false, errorCode: 'CONFIG_FAILED' };

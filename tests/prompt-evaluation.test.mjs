@@ -16,7 +16,7 @@ const digest = (value) =>
 
 test('Prompt 评测场景应完整且编号唯一', () => {
   assert.equal(fixture.promptVersion, PROMPT_VERSION);
-  assert.equal(fixture.cases.length, 14);
+  assert.equal(fixture.cases.length, 18);
   assert.equal(
     new Set(fixture.cases.map((testCase) => testCase.id)).size,
     fixture.cases.length,
@@ -31,6 +31,15 @@ test('Prompt 评测场景应完整且编号唯一', () => {
     assert.ok(testCase.goodReply);
     assert.ok(testCase.badReplies.length > 0);
     assert.match(testCase.messageDigest, /^[a-f0-9]{64}$/);
+
+    if (testCase.discipline) {
+      assert.ok(['ask'].includes(testCase.mode), '注入块只应出现在 ask 模式');
+      assert.ok(
+        typeof testCase.discipline.sessionGoal === 'string' &&
+          testCase.discipline.sessionGoal.trim(),
+        `${testCase.id} 缺少会话目标`,
+      );
+    }
 
     if (testCase.mode === 'resume') {
       assert.ok(testCase.contextPage, `${testCase.id} 缺少上下文页`);
@@ -62,6 +71,38 @@ test('每个评测场景应构造正确的 Prompt 数据边界和模式', async 
             (testCase.mode === 'resume' ? 1 : 0)),
       );
       assert.equal(digest(messages), testCase.messageDigest);
+
+      if (testCase.discipline) {
+        // 纪律注入块（技术方案 §6.3）：应为最末一条 system 权威指令，
+        // 位于用户最新消息之后；goalPreamble 与回合指令按 discipline 输入拼接。
+        const injection = messages.at(-1);
+        const expectedBlock = [
+          PROMPT_CATALOG.teacher.turnDirectives.goalPreamble.replaceAll(
+            '{{question}}',
+            testCase.discipline.sessionGoal,
+          ),
+          testCase.discipline.instruction,
+        ]
+          .filter((part) => Boolean(part && part.trim()))
+          .join('\n');
+
+        assert.equal(injection.role, 'system');
+        assert.equal(injection.content, expectedBlock);
+        assert.equal(messages.at(-2).content, testCase.userText);
+        assert.equal(
+          messages.filter((message) => message.content === expectedBlock)
+            .length,
+          1,
+          '注入块应只出现一次',
+        );
+      } else if (testCase.mode !== 'resume') {
+        // resume 模式时间线尾部允许压缩页 system 块；ask/maintenance 尾部应是用户消息。
+        assert.notEqual(
+          messages.at(-1).role,
+          'system',
+          '无 discipline 输入时最末一条不应是注入的 system 消息',
+        );
+      }
 
       if (testCase.mode === 'resume') {
         assert.match(pageBlocks[0].content, /role="target"/);

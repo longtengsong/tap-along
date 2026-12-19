@@ -35,6 +35,7 @@ interface PageRow {
   guidance: string | null;
   page_status: PageLifecycleStatus;
   teaching_round_count: number;
+  discipline_state: string | null;
 }
 
 export interface RetrievalPage {
@@ -266,6 +267,9 @@ export class PagesRepository {
   private readonly listAllStatement;
   private readonly updateLogStatement;
   private readonly updateLogAndRoundStatement;
+  private readonly updateLogRoundStateStatement;
+  private readonly updateLogStateStatement;
+  private readonly findDisciplineStateStatement;
   private readonly updateBodyAndLogStatement;
   private readonly updateEditedBodyStatement;
   private readonly updateEditedBodyKeepTitleStatement;
@@ -378,6 +382,22 @@ export class PagesRepository {
     this.updateLogAndRoundStatement = this.db.prepare(`
       UPDATE pages
       SET companion_log = ?, teaching_round_count = ?, updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `);
+    // 教师纪律状态随回合同事务落盘（技术方案 §4.5，字符串透传）。
+    this.updateLogRoundStateStatement = this.db.prepare(`
+      UPDATE pages
+      SET companion_log = ?, teaching_round_count = ?, discipline_state = ?, updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `);
+    this.findDisciplineStateStatement = this.db.prepare(`
+      SELECT discipline_state
+      FROM pages
+      WHERE id = ?
+    `);
+    this.updateLogStateStatement = this.db.prepare(`
+      UPDATE pages
+      SET companion_log = ?, discipline_state = ?, updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
     `);
     this.updateBodyAndLogStatement = this.db.prepare(`
@@ -960,6 +980,7 @@ export class PagesRepository {
     reply: string,
     suggestClose: boolean,
     requestId: string,
+    disciplineState?: string,
   ): PageSnapshot | null {
     return this.withTransaction(() => {
       const page = this.findById(pageId);
@@ -989,13 +1010,35 @@ export class PagesRepository {
       ];
       const nextRoundCount = page.teachingRoundCount + 1;
 
-      this.updateLogAndRoundStatement.run(
-        JSON.stringify(messages),
-        nextRoundCount,
-        pageId,
-      );
+      if (disciplineState === undefined) {
+        this.updateLogAndRoundStatement.run(
+          JSON.stringify(messages),
+          nextRoundCount,
+          pageId,
+        );
+      } else {
+        // 回复＋状态同事务写：状态绝不领先于回复落盘（§4.4 崩溃一致性）。
+        this.updateLogRoundStateStatement.run(
+          JSON.stringify(messages),
+          nextRoundCount,
+          disciplineState,
+          pageId,
+        );
+      }
       return this.findById(pageId);
     });
+  }
+
+  /** 读纪律状态原串（字符串透传，解析权在 discipline/state.ts）；页不存在 ⇒ null。 */
+  findDisciplineState(pageId: number): string | null {
+    if (!Number.isInteger(pageId) || pageId <= 0) {
+      return null;
+    }
+
+    const row = this.findDisciplineStateStatement.get(pageId) as
+      | { discipline_state: string | null }
+      | undefined;
+    return row?.discipline_state ?? null;
   }
 
   completeResearchAnswer(
@@ -1003,6 +1046,7 @@ export class PagesRepository {
     reply: string,
     sources: TeacherSource[],
     requestId: string,
+    disciplineState?: string,
   ): PageSnapshot | null {
     return this.withTransaction(() => {
       const page = this.findById(pageId);
@@ -1032,7 +1076,16 @@ export class PagesRepository {
         },
       ];
 
-      this.updateLogStatement.run(JSON.stringify(messages), pageId);
+      if (disciplineState === undefined) {
+        this.updateLogStatement.run(JSON.stringify(messages), pageId);
+      } else {
+        // research 轮不计数不重置，仅刷新 lastTurnAt（技术方案 §1.3）。
+        this.updateLogStateStatement.run(
+          JSON.stringify(messages),
+          disciplineState,
+          pageId,
+        );
+      }
       return this.findById(pageId);
     });
   }

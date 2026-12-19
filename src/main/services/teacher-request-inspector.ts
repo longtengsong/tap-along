@@ -1,4 +1,5 @@
 import type { AppErrorCode } from '../../shared/errors.ts';
+import type { DisciplineRecord } from '../../shared/discipline.ts';
 import type {
   TeacherRequestInspection,
   TeacherRequestInspectionMessage,
@@ -144,6 +145,30 @@ export class TeacherRequestInspector {
       messages: [],
       createdAt: Date.now(),
     });
+  }
+
+  /**
+   * 注入纪律裁决字段（技术方案 §9.2）：合并进既有请求记录；记录尚不存在时
+   * 以最小占位记录建档（ask 链路中裁决先于生成，gateway 尚未 recordSent）。
+   */
+  recordDiscipline(requestId: string, discipline: DisciplineRecord) {
+    if (!this.isEnabled()) {
+      return;
+    }
+
+    const existing = this.store.get(requestId);
+
+    this.put(
+      existing
+        ? { ...existing, discipline }
+        : {
+            requestId,
+            status: 'sent',
+            messages: [],
+            discipline,
+            createdAt: Date.now(),
+          },
+    );
   }
 
   get(requestId: unknown): TeacherRequestInspectionResult {

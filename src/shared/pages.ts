@@ -1,4 +1,5 @@
 import type { AppErrorCode } from './errors.ts';
+import type { DisciplineRecord } from './discipline.ts';
 import type { NoteDoc } from './note-doc.ts';
 import type { NoteExportPayload, NoteExportResult } from './note-export.ts';
 import type { BackupBridge } from './backup.ts';
@@ -237,6 +238,8 @@ export interface TeacherRequestInspection {
   promptHash?: string;
   /** 请求实际使用的温度。 */
   temperature?: number;
+  /** 教师纪律裁决字段（技术方案 §9.2；渲染层不识别即忽略）。 */
+  discipline?: DisciplineRecord;
 }
 
 export interface TeacherRequestInspectionResult {

@@ -79,6 +79,39 @@ interface ChatCompletionChoice {
   finish_reason?: unknown;
 }
 
+/**
+ * 智谱结构化补全的预算封顶：非流式 complete 是结构化 JSON 的唯一入口
+ * （分类 120 / 意图路由 250 / 兼容默认 300 / 标题 512 / 规划 600），
+ * 该预算内的 zhipu 请求一律关闭思考。
+ */
+const ZHIPU_STRUCTURED_MAX_TOKENS = 600;
+
+/**
+ * P0（批4验收报告 §6）：智谱思考档（glm-4.5+/glm-5.x 思考型）在小
+ * max_tokens 下会把预算全部耗在 reasoning 上，正文为空 → 分类等结构化
+ * 调用 100% 降级。仅对 zhipu 通道（预设 id 或 bigmodel.cn 兼容端点）
+ * 且小预算的非流式请求注入 thinking:{type:'disabled'}；其他厂商、
+ * 流式对话与探活路径不受影响。
+ */
+const shouldDisableZhipuThinking = (
+  config: ProviderRuntimeConfig,
+  maxTokens: number,
+): boolean => {
+  if (maxTokens > ZHIPU_STRUCTURED_MAX_TOKENS) {
+    return false;
+  }
+
+  if (config.id === 'zhipu') {
+    return true;
+  }
+
+  try {
+    return new URL(config.baseUrl).hostname.endsWith('.bigmodel.cn');
+  } catch {
+    return false;
+  }
+};
+
 const readContent = (payload: unknown): string => {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     throw new ProviderRequestError('PROVIDER_REQUEST_FAILED');
@@ -404,6 +437,18 @@ export const createModelGateway = ({
 
       try {
         let response: Awaited<ReturnType<FetchLike>>;
+        const maxTokens = options.maxTokens ?? 300;
+        const body: Record<string, unknown> = {
+          model: resolved.config.model,
+          messages: providerMessages,
+          stream: false,
+          temperature: options.temperature ?? 0,
+          max_tokens: maxTokens,
+        };
+
+        if (shouldDisableZhipuThinking(resolved.config, maxTokens)) {
+          body.thinking = { type: 'disabled' };
+        }
 
         try {
           response = await fetchImpl(
@@ -414,13 +459,7 @@ export const createModelGateway = ({
                 Authorization: `Bearer ${resolved.config.apiKey}`,
                 'Content-Type': 'application/json',
               },
-              body: JSON.stringify({
-                model: resolved.config.model,
-                messages: providerMessages,
-                stream: false,
-                temperature: options.temperature ?? 0,
-                max_tokens: options.maxTokens ?? 300,
-              }),
+              body: JSON.stringify(body),
               signal: controller.signal,
             },
           );

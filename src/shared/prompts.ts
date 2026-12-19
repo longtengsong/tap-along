@@ -20,6 +20,18 @@ export interface PromptCatalogValues {
       edit: string;
       append: string;
     };
+    /** 回合指令模板（纪律外置 v4.0.0；渲染后经 ask 模式注入消息末尾）。 */
+    turnDirectives: {
+      goalPreamble: string;
+      fallback: string;
+      conservativeFallback: string;
+      endpoint: string;
+      acknowledgeObjection: string;
+      closeConventional: string;
+      confirmTopicChange: string;
+      afterEndpoint: string;
+      retryNote: string;
+    };
   };
 }
 
@@ -36,6 +48,11 @@ export interface DeveloperPromptsResult {
   defaultPrompts?: PromptCatalogValues;
   basePromptVersion?: string;
   hasSavedProfile?: boolean;
+  /**
+   * 已保存 profile 结构完整但 catalog 校验不过（如缺 v4.0.0 新键 turnDirectives）
+   * ⇒ 判因版本升级失效，已回退默认（技术方案 §6.5）。设置页据此展示提示。
+   */
+  profileInvalidated?: boolean;
   errorCode?: AppErrorCode;
 }
 

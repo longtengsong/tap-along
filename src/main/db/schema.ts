@@ -149,6 +149,10 @@ export const initializeSchema = (db: DatabaseSync) => {
     db.exec('ALTER TABLE pages ADD COLUMN body_doc TEXT');
   }
 
+  if (!columns.includes('discipline_state')) {
+    db.exec('ALTER TABLE pages ADD COLUMN discipline_state TEXT');
+  }
+
   db.exec(PAGES_STATUS_INDEX_SQL);
   db.exec(PAGES_UPDATED_INDEX_SQL);
   db.exec(PAGES_PARENT_INDEX_SQL);

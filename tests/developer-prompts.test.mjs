@@ -86,6 +86,40 @@ test('开发者模式应保存完整提示词并从后续请求中读取', () =>
   assert.deepEqual(loaded.defaultPrompts, PROMPT_CATALOG);
 });
 
+test('旧版 v3 profile（缺 turnDirectives）应自动失效回退默认', () => {
+  // 技术方案 §6.5 决策 3：normalize 收严为必填新键，缺键的旧 profile 判无效，
+  // resolve()/get() 回退默认 catalog，避免旧自定义 prompt 静默顶掉 v4.0.0 重写。
+  const v3ProfilePrompts = (() => {
+    const { turnDirectives: _omit, ...teacher } = structuredClone(
+      PROMPT_CATALOG.teacher,
+    );
+
+    return { provider: structuredClone(PROMPT_CATALOG.provider), teacher };
+  })();
+  const { service } = createFixture({
+    storedValue: {
+      schemaVersion: 1,
+      basePromptVersion: 'companion-v3.0.0',
+      prompts: v3ProfilePrompts,
+      updatedAt: new Date().toISOString(),
+    },
+  });
+
+  assert.deepEqual(service.save(v3ProfilePrompts), {
+    ok: false,
+    errorCode: 'INVALID_PROMPT_PROFILE',
+  });
+
+  const loaded = service.get();
+  assert.equal(loaded.ok, true);
+  assert.equal(loaded.hasSavedProfile, false);
+  assert.equal(loaded.prompts, PROMPT_CATALOG);
+  assert.equal(loaded.basePromptVersion, PROMPT_VERSION);
+  assert.equal(service.resolve(), PROMPT_CATALOG);
+  // §6.5 建议项：失效与「从未保存」区分开，设置页据此展示回退提示。
+  assert.equal(loaded.profileInvalidated, true);
+});
+
 test('开发者 Prompt 配置应拒绝缺失字段和非法结构', () => {
   const { service } = createFixture();
 
@@ -163,7 +197,26 @@ test('损坏的已保存配置应安全回退到内置提示词', () => {
   assert.equal(result.hasSavedProfile, false);
   assert.equal(result.prompts, PROMPT_CATALOG);
   assert.equal(result.defaultPrompts, PROMPT_CATALOG);
+  assert.equal(result.profileInvalidated, true);
   assert.equal(service.resolve(), PROMPT_CATALOG);
+});
+
+test('有效的已保存 profile 不应被标记为版本失效', () => {
+  const { service } = createFixture();
+  const prompts = structuredClone(PROMPT_CATALOG);
+
+  prompts.teacher.system = 'Custom teacher.';
+
+  const saved = service.save(prompts);
+
+  assert.equal(saved.ok, true);
+  assert.equal(saved.profileInvalidated, undefined);
+
+  const loaded = service.get();
+
+  assert.equal(loaded.ok, true);
+  assert.equal(loaded.hasSavedProfile, true);
+  assert.equal(loaded.profileInvalidated, undefined);
 });
 
 test('配置存储异常应返回统一错误并安全回退', () => {

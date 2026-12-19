@@ -23,6 +23,8 @@ const defaults = ref<PromptCatalogValues | null>(null);
 const originalSnapshot = ref<string | null>(null);
 const baseVersion = ref('');
 const hasSavedProfile = ref(false);
+/** §6.5：已保存 profile 因版本升级失效（缺新键等）已回退默认时的可见提示。 */
+const profileInvalidated = ref(false);
 const loading = ref(false);
 const saving = ref(false);
 const resetting = ref(false);
@@ -52,6 +54,7 @@ const applyResult = (
   originalSnapshot.value = JSON.stringify(prompts.value);
   baseVersion.value = result.basePromptVersion ?? '';
   hasSavedProfile.value = result.hasSavedProfile === true;
+  profileInvalidated.value = result.profileInvalidated === true;
   confirmingReset.value = false;
   leaveConfirming.value = false;
   return true;
@@ -257,7 +260,10 @@ onBeforeUnmount(() => {
 
           <template v-else>
             <div class="prompt-page__status">
-              <span v-if="hasSavedProfile">
+              <span v-if="profileInvalidated" role="status">
+                {{ t('settings.promptsProfileInvalidated') }}
+              </span>
+              <span v-else-if="hasSavedProfile">
                 {{ t('settings.developerPromptsSavedProfile') }}
               </span>
               <span v-else>
@@ -503,6 +509,11 @@ onBeforeUnmount(() => {
   margin-bottom: 16px;
   color: var(--moss);
   font-size: 10px;
+}
+
+/* §6.5：profile 失效提示用警示色，与常规「已保存/默认」状态区分。 */
+.prompt-page__status span[role='status'] {
+  color: var(--amber);
 }
 
 .prompt-page__feedback,

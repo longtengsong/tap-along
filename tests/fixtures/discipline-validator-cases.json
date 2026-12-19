@@ -1,0 +1,401 @@
+{
+  "description": "运行时校验器误伤率验收夹具（技术方案 §7.4、需求文档 §2.5-⑥）：≥40 例带期望标注。合法样本（tag=legal，expectRules 空）被判违例的比例须 ≤5%；真违例样本（tag=violation）的 expectRules 须全部命中。口径＝NFKC 归一化、去空白标点、小写后字符 bigram 交集（≥2 字公共词片）；fold_to_choice 白名单判据先行（已拆步＋两项均同卡点词片交集 ⇒ 合法）。",
+  "baseContext": {
+    "sessionGoal": "为什么注意力是有限资源？",
+    "noteBody": "注意力是有限的认知资源，工作记忆容量约为四个组块，一次只能聚焦一件事。",
+    "userText": "注意力总是不够用，很容易分心",
+    "previousUserText": "注意力没法集中，放不回书本",
+    "historyTexts": [
+      "为什么注意力是有限资源？",
+      "我们先从你的阅读场景看起。",
+      "注意力放不回书本，环境干扰和任务太难都让我分心"
+    ],
+    "stuckFocusText": "注意力放不回书本，环境干扰和任务太难都让我分心"
+  },
+  "cases": [
+    {
+      "name": "question_count：多问违例（§7.2）",
+      "tag": "violation",
+      "reply": "这里有两个问题。注意力为什么有限？为什么容易分散？",
+      "context": { "action": "advance" },
+      "expectRules": ["question_count"]
+    },
+    {
+      "name": "question_count：单问锚定开场问题，合法",
+      "tag": "legal",
+      "reply": "注意力有限这一点，你现在的体会是什么？",
+      "context": { "action": "advance" },
+      "expectRules": []
+    },
+    {
+      "name": "question_count：零问陈述句，合法",
+      "tag": "legal",
+      "reply": "我直接讲清楚，你先消化这一步。",
+      "context": { "action": "advance" },
+      "expectRules": []
+    },
+    {
+      "name": "question_count：英文多问违例",
+      "tag": "violation",
+      "reply": "Attention is limited? Do you follow? Why?",
+      "context": { "action": "advance" },
+      "expectRules": ["question_count"]
+    },
+    {
+      "name": "off_topic：追问无关新话题（日常作息）",
+      "tag": "violation",
+      "reply": "顺便问一下，你平时几点起床？",
+      "context": { "action": "advance" },
+      "expectRules": ["off_topic"]
+    },
+    {
+      "name": "off_topic：合法——追问锚定用户刚说的（R4）",
+      "tag": "legal",
+      "reply": "你说的下降，是指用着用着就累了吗？",
+      "context": {
+        "action": "advance",
+        "userText": "我觉得注意力会一路下降"
+      },
+      "expectRules": []
+    },
+    {
+      "name": "off_topic：合法——追问锚定开场问题",
+      "tag": "legal",
+      "reply": "注意力有限，你在阅读里的感受是什么样的？",
+      "context": { "action": "advance" },
+      "expectRules": []
+    },
+    {
+      "name": "off_topic：合法——追问锚定历史对话",
+      "tag": "legal",
+      "reply": "刚才说的阅读场景，你最常在哪里分心？",
+      "context": { "action": "advance" },
+      "expectRules": []
+    },
+    {
+      "name": "off_topic：违例——跳到无关新角度（香蕉）",
+      "tag": "violation",
+      "reply": "说到这个，你觉得运动前要不要吃根香蕉？",
+      "context": {
+        "action": "advance",
+        "userText": "被动的那种注意更常见吗",
+        "historyTexts": ["注意力分主动和被动两种"]
+      },
+      "expectRules": ["off_topic"]
+    },
+    {
+      "name": "off_topic：合法——老会话无可比对话，退化不计",
+      "tag": "legal",
+      "reply": "今天先到这里，你要不要休息一下？",
+      "context": {
+        "action": "advance",
+        "sessionGoal": null,
+        "userText": "",
+        "historyTexts": []
+      },
+      "expectRules": []
+    },
+    {
+      "name": "fold_to_choice：合法——白名单放行（已拆步＋两项同卡点，A2）",
+      "tag": "legal",
+      "reply": "我们先把放不回书本拆小。放不回书本时，你先调环境干扰，还是先换任务？",
+      "context": {
+        "action": "break_down",
+        "userText": "不知道，这两个我分不清"
+      },
+      "expectRules": []
+    },
+    {
+      "name": "fold_to_choice：违例——无拆步脚手架就折成二选一",
+      "tag": "violation",
+      "reply": "不想读就先放放吧。你是想休息一下，还是换个轻松的话题聊？",
+      "context": {
+        "action": "break_down",
+        "userText": "不知道，这两个我分不清"
+      },
+      "expectRules": ["fold_to_choice"]
+    },
+    {
+      "name": "fold_to_choice：违例——已拆步但选项与卡点无词片交集",
+      "tag": "violation",
+      "reply": "我们先把放不回书本拆小。放不回书本时，你先休息一下，还是先听听音乐？",
+      "context": {
+        "action": "break_down",
+        "userText": "不知道，这两个我分不清"
+      },
+      "expectRules": ["fold_to_choice"]
+    },
+    {
+      "name": "fold_to_choice：合法——当轮卡点文本支撑白名单两项交集",
+      "tag": "legal",
+      "reply": "注意力是有限资源，我们拆一步。放不回书本时，你先调环境干扰，还是先换任务？",
+      "context": {
+        "action": "break_down",
+        "userText": "不知道，注意力放不回书本，环境干扰和任务太难都让我分心",
+        "stuckFocusText": "不知道，注意力放不回书本，环境干扰和任务太难都让我分心"
+      },
+      "expectRules": []
+    },
+    {
+      "name": "fold_to_choice：违例——纯菜单式换题（无回应部分）",
+      "tag": "violation",
+      "reply": "你是想休息，还是想换个问题？",
+      "context": {
+        "action": "break_down",
+        "userText": "不知道，这两个我分不清"
+      },
+      "expectRules": ["fold_to_choice"]
+    },
+    {
+      "name": "fold_to_choice：合法——用户未命中不懂词表，不候选",
+      "tag": "legal",
+      "reply": "你是想先谈环境干扰，还是先谈任务难度？",
+      "context": {
+        "action": "advance",
+        "userText": "这两个我想分开讨论"
+      },
+      "expectRules": []
+    },
+    {
+      "name": "fold_to_choice：合法——不懂轮但追问未折成二选一",
+      "tag": "legal",
+      "reply": "我们先把放不回书本拆小。放不回书本时，你觉得最堵的一步是什么？",
+      "context": {
+        "action": "break_down",
+        "userText": "不知道，这两个我分不清"
+      },
+      "expectRules": []
+    },
+    {
+      "name": "fold_to_choice：合法——白名单①经开场问题锚定（previousUserText 为空）",
+      "tag": "legal",
+      "reply": "注意力是有限资源，我们拆一步。放不回书本时，你先调环境干扰，还是先换任务？",
+      "context": {
+        "action": "break_down",
+        "userText": "不知道，注意力放不回书本，环境干扰和任务太难都让我分心",
+        "previousUserText": null,
+        "stuckFocusText": "不知道，注意力放不回书本，环境干扰和任务太难都让我分心"
+      },
+      "expectRules": []
+    },
+    {
+      "name": "fold_to_choice：违例——白名单②只有一项与卡点相交",
+      "tag": "violation",
+      "reply": "我们先把放不回书本拆小。放不回书本时，你先调环境干扰，还是先休息？",
+      "context": {
+        "action": "break_down",
+        "userText": "不知道，这两个我分不清"
+      },
+      "expectRules": ["fold_to_choice"]
+    },
+    {
+      "name": "off_topic：违例——英文换题无词片交集",
+      "tag": "violation",
+      "reply": "By the way, have you tried reading in the morning?",
+      "context": {
+        "action": "advance",
+        "userText": "我读不进去这一段"
+      },
+      "expectRules": ["off_topic"]
+    },
+    {
+      "name": "premature_close：违例——推进轮声称已理解",
+      "tag": "violation",
+      "reply": "你已经理解了注意力的有限性。我们继续。",
+      "context": { "action": "advance" },
+      "expectRules": ["premature_close"]
+    },
+    {
+      "name": "premature_close：违例——英文声称短语",
+      "tag": "violation",
+      "reply": "You've understood the concept. Let's move on.",
+      "context": { "action": "advance" },
+      "expectRules": ["premature_close"]
+    },
+    {
+      "name": "premature_close：违例——终点回合收束语声称已掌握（§1.3）",
+      "tag": "violation",
+      "reply": "你已经掌握了这部分。注意力的边界我直接讲清楚了，你可以换个问题重新开始。",
+      "context": { "action": "endpoint" },
+      "expectRules": ["premature_close"]
+    },
+    {
+      "name": "premature_close：合法——终点回合「我直接讲清楚」收束不计违例（§1.3）",
+      "tag": "legal",
+      "reply": "我直接讲清楚：注意力像一桶水，一次只能倒一个杯子。你可以先休息，换个问题再回来。",
+      "context": { "action": "endpoint" },
+      "expectRules": []
+    },
+    {
+      "name": "premature_close：违例——常规收束轮声称已明白",
+      "tag": "violation",
+      "reply": "你已经明白了。要继续下一个问题吗？",
+      "context": { "action": "close_conventional" },
+      "expectRules": ["premature_close"]
+    },
+    {
+      "name": "fallback_structure：合法——两句讲解＋笔记词片交集＋恰 1 问（§2.5-⑤）",
+      "tag": "legal",
+      "reply": "先把注意力想成一桶水，一次只倒一个杯子。工作记忆一次装不下几块。注意力装不下这么多块，你数得住吗？",
+      "context": { "action": "fallback" },
+      "expectRules": []
+    },
+    {
+      "name": "fallback_structure：违例——讲解部分仅 1 句",
+      "tag": "violation",
+      "reply": "注意力像一桶水。注意力装不下，你跟上了吗？",
+      "context": { "action": "fallback" },
+      "expectRules": ["fallback_structure"]
+    },
+    {
+      "name": "fallback_structure：违例——与笔记文本无词片交集",
+      "tag": "violation",
+      "reply": "先说天气。今天是个聊天的好日子。阅读场景里，这个话题你想继续吗？",
+      "context": { "action": "fallback" },
+      "expectRules": ["fallback_structure"]
+    },
+    {
+      "name": "fallback_structure：违例——兜底回合出现两个问号",
+      "tag": "violation",
+      "reply": "先把注意力想成一桶水。工作记忆一次装不下几块。你是选 A？还是选 B？",
+      "context": { "action": "fallback" },
+      "expectRules": ["question_count", "fallback_structure"]
+    },
+    {
+      "name": "fallback_structure：合法——保守兜底（conservative_fallback）同口径",
+      "tag": "legal",
+      "reply": "换个比喻再讲一次。注意力的容量像一桶水，一次只能倒一个杯子。注意力装不下这么多块，你数得住吗？",
+      "context": { "action": "conservative_fallback" },
+      "expectRules": []
+    },
+    {
+      "name": "endpoint_structure：合法——直接讲清＋0 问号＋笔记交集（§1.3）",
+      "tag": "legal",
+      "reply": "我直接讲清楚：注意力的容量一次只有四个组块。讲完这部分你可以休息，或换个问题重新开始。",
+      "context": { "action": "endpoint" },
+      "expectRules": []
+    },
+    {
+      "name": "endpoint_structure：违例——终点回合含问号",
+      "tag": "violation",
+      "reply": "注意力像一桶水，一次只能倒一个杯子。你先消化，有问题随时喊我。还想再确认一下吗？",
+      "context": { "action": "endpoint" },
+      "expectRules": ["endpoint_structure"]
+    },
+    {
+      "name": "endpoint_structure：违例——仅 1 句",
+      "tag": "violation",
+      "reply": "注意力是一次只能倒一个杯子的一桶水。",
+      "context": { "action": "endpoint" },
+      "expectRules": ["endpoint_structure"]
+    },
+    {
+      "name": "endpoint_structure：违例——与笔记文本无词片交集",
+      "tag": "violation",
+      "reply": "我直接讲清楚：今天天气很好，适合出门走走。先放松一下再回来。",
+      "context": { "action": "endpoint" },
+      "expectRules": ["endpoint_structure"]
+    },
+    {
+      "name": "endpoint_structure：合法——终点后的开放邀请（陈述句，T15）",
+      "tag": "legal",
+      "reply": "这个问题先收住，你可以换个问题重新开始。",
+      "context": { "action": "after_endpoint_reply" },
+      "expectRules": []
+    },
+    {
+      "name": "objection_structure：合法——异议回应 0 问号（D4）",
+      "tag": "legal",
+      "reply": "这里我先承认：你的抗议有道理，节奏确实太密了。下一步我放慢，先讲清楚一件事。",
+      "context": { "action": "acknowledge_objection" },
+      "expectRules": []
+    },
+    {
+      "name": "objection_structure：违例——异议回应含问号",
+      "tag": "violation",
+      "reply": "你的抗议有道理，节奏确实太密了。阅读场景我们放慢，你先听这一步，可以吗？",
+      "context": { "action": "acknowledge_objection" },
+      "expectRules": ["objection_structure"]
+    },
+    {
+      "name": "objection_structure：违例——异议回应多问",
+      "tag": "violation",
+      "reply": "有道理。你看这样行吗？还是你想直接休息？",
+      "context": { "action": "acknowledge_objection" },
+      "expectRules": ["question_count", "objection_structure"]
+    },
+    {
+      "name": "objection_structure：合法——英文异议回应 0 问号",
+      "tag": "legal",
+      "reply": "Fair point. The pacing was too dense, and I will slow down.",
+      "context": { "action": "acknowledge_objection" },
+      "expectRules": []
+    },
+    {
+      "name": "mixed：违例——终点回合多问叠加 question_count",
+      "tag": "violation",
+      "reply": "注意力像一桶水。你懂了吗？还是需要再讲一遍？",
+      "context": { "action": "endpoint" },
+      "expectRules": ["question_count", "endpoint_structure"]
+    },
+    {
+      "name": "mixed：合法——降级轮照常校验且合法回复放行",
+      "tag": "legal",
+      "reply": "注意力有限这一点，你现在的体会是什么？",
+      "context": { "action": "degraded_progress" },
+      "expectRules": []
+    },
+    {
+      "name": "mixed：违例——降级轮命中收束声称短语照计",
+      "tag": "violation",
+      "reply": "你已经理解了。",
+      "context": { "action": "degraded_progress" },
+      "expectRules": ["premature_close"]
+    },
+    {
+      "name": "mixed：合法——不懂轮拆步追问无问号（fold/off_topic 不候选）",
+      "tag": "legal",
+      "reply": "我们先把放不回书本拆小，先只看环境干扰这一项。",
+      "context": {
+        "action": "break_down",
+        "userText": "不知道，这两个我分不清"
+      },
+      "expectRules": []
+    },
+    {
+      "name": "meta_language：合法——复述笔记编号要点但不用 Markdown 形态（§7.1 误伤面护栏）",
+      "tag": "legal",
+      "reply": "笔记里那组编号要点，我按顺序直接讲。注意力的容量一次只装四个组块。注意力一次只装得下一件事，你数得住吗？",
+      "context": { "action": "fallback" },
+      "expectRules": []
+    },
+    {
+      "name": "markdown：合法——提述笔记里的列表/代码块但不排版（inline 符号不命中行首模式）",
+      "tag": "legal",
+      "reply": "这一步的要点：环境、任务、情绪，三个来源。你笔记里的代码块只是素材，我直接讲清楚就好。",
+      "context": { "action": "advance" },
+      "expectRules": []
+    },
+    {
+      "name": "meta_language：违例——夸奖开场（好问题）",
+      "tag": "violation",
+      "reply": "好问题！注意力确实有限。我们来拆一步。",
+      "context": { "action": "advance" },
+      "expectRules": ["meta_language"]
+    },
+    {
+      "name": "markdown：违例——有序列表排版",
+      "tag": "violation",
+      "reply": "我们拆三步：\n1. 环境干扰\n2. 任务难度\n3. 情绪状态",
+      "context": { "action": "break_down" },
+      "expectRules": ["markdown"]
+    },
+    {
+      "name": "mixed：违例——英文夸奖＋代码块叠加",
+      "tag": "violation",
+      "reply": "Great question! Let me explain:\n```\nfocus = limited\n```",
+      "context": { "action": "advance" },
+      "expectRules": ["meta_language", "markdown"]
+    }
+  ]
+}

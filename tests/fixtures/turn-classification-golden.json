@@ -1,0 +1,566 @@
+{
+  "schemaVersion": 1,
+  "description": "教师轮次意图分类金标（需求文档 §5.4 / 技术方案 §5.4）：七分类各 ≥3 例；必含 #59 t8 异议例（gold-013）、空洞应答例（gold-005）、半对半错边界例（gold-001）。",
+  "calibration": "draft-batch2：批 2 仅落结构与样例，标注以需求文档 §2.5-① 判定语为准；批 4 负责以用户导出审计记录（#54/#55/#57/#59）校准历史语境与真实样本，并跑在线准确率（tools/prompts/eval-classifier-live.mjs，≥0.80）。",
+  "cases": [
+    {
+      "id": "gold-001",
+      "source": "重建（半对半错边界例，需求文档 §2.5-①/§5.4 必含）",
+      "sessionGoal": "为什么面包出炉后放凉会更快变硬？",
+      "noteExcerpt": "面包出炉后淀粉会随温度下降发生回生，水分散失也会让表皮变硬。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "你觉得放凉变硬最可能跟什么有关？"
+        }
+      ],
+      "userText": "我觉得主要是热量散失需要时间，可能还有湿度的影响吧，不太确定。",
+      "expected": {
+        "label": "progress",
+        "sameSubQuestion": true
+      }
+    },
+    {
+      "id": "gold-002",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "为什么反馈延迟会让系统过冲？",
+      "noteExcerpt": "反馈延迟越大，控制回路越容易过冲。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "反馈延迟会怎样影响控制回路？"
+        }
+      ],
+      "userText": "我觉得延迟让修正来得太晚，所以会冲过头。",
+      "expected": {
+        "label": "progress",
+        "sameSubQuestion": true
+      }
+    },
+    {
+      "id": "gold-003",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "怎么安排一天的任务优先级？",
+      "noteExcerpt": "优先级可以按重要性和紧急程度划分。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "你目前怎么决定先做哪件事？"
+        }
+      ],
+      "userText": "我一般把要紧的事放早上，先做最急的那件，效果还不错。",
+      "expected": {
+        "label": "progress",
+        "sameSubQuestion": true
+      }
+    },
+    {
+      "id": "gold-004",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "为什么面包出炉后放凉会更快变硬？",
+      "noteExcerpt": "面包出炉后淀粉会随温度下降发生回生，水分散失也会让表皮变硬。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "放凉过程中水分发生了什么变化？"
+        }
+      ],
+      "userText": "是不是水分从里面跑出来了，表皮就干了变硬？",
+      "expected": {
+        "label": "progress",
+        "sameSubQuestion": true
+      }
+    },
+    {
+      "id": "gold-026",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "为什么面包出炉后放凉会更快变硬？",
+      "noteExcerpt": "面包出炉后淀粉会随温度下降发生回生，水分散失也会让表皮变硬。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "刚出炉时面包内部是什么样的？你试着说说第一步发生了什么？"
+        }
+      ],
+      "userText": "第一步应该是内部还很热，水汽在往外走。",
+      "expected": {
+        "label": "progress",
+        "sameSubQuestion": true
+      }
+    },
+    {
+      "id": "gold-030",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "怎么安排一天的任务优先级？",
+      "noteExcerpt": "优先级可以按重要性和紧急程度划分。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "如果两件事都紧急呢？"
+        }
+      ],
+      "userText": "那就看哪个对长期目标更有用，先做重要的那个。",
+      "expected": {
+        "label": "progress",
+        "sameSubQuestion": true
+      }
+    },
+    {
+      "id": "gold-005",
+      "source": "重建（空洞应答例，需求文档 §2.5-①/§5.4 必含）",
+      "sessionGoal": "为什么面包出炉后放凉会更快变硬？",
+      "noteExcerpt": "面包出炉后淀粉会随温度下降发生回生，水分散失也会让表皮变硬。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "回生是淀粉结构的变化，你理解为什么它会变硬吗？"
+        }
+      ],
+      "userText": "嗯，懂了",
+      "expected": {
+        "label": "not_understood",
+        "sameSubQuestion": true
+      }
+    },
+    {
+      "id": "gold-006",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "为什么反馈延迟会让系统过冲？",
+      "noteExcerpt": "反馈延迟越大，控制回路越容易过冲。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "延迟和过冲之间是什么关系？"
+        }
+      ],
+      "userText": "不知道，没想明白。",
+      "expected": {
+        "label": "not_understood",
+        "sameSubQuestion": true
+      }
+    },
+    {
+      "id": "gold-007",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "为什么面包出炉后放凉会更快变硬？",
+      "noteExcerpt": "面包出炉后淀粉会随温度下降发生回生，水分散失也会让表皮变硬。",
+      "history": [],
+      "userText": "这段我没看懂。",
+      "expected": {
+        "label": "not_understood",
+        "sameSubQuestion": true
+      }
+    },
+    {
+      "id": "gold-008",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "为什么反馈延迟会让系统过冲？",
+      "noteExcerpt": "反馈延迟、过冲、排队论都是控制概念。",
+      "history": [
+        {
+          "role": "user",
+          "text": "反馈延迟我没懂"
+        },
+        {
+          "role": "teacher",
+          "text": "你可以说说延迟指什么吗？"
+        }
+      ],
+      "userText": "排队这个概念我还是没懂。",
+      "expected": {
+        "label": "not_understood",
+        "sameSubQuestion": false
+      }
+    },
+    {
+      "id": "gold-009",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "为什么面包出炉后放凉会更快变硬？",
+      "noteExcerpt": "面包出炉后淀粉会随温度下降发生回生，水分散失也会让表皮变硬。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "你现在的理解是什么？"
+        }
+      ],
+      "userText": "明白",
+      "expected": {
+        "label": "not_understood",
+        "sameSubQuestion": true
+      }
+    },
+    {
+      "id": "gold-025",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "为什么面包出炉后放凉会更快变硬？",
+      "noteExcerpt": "面包出炉后淀粉会随温度下降发生回生，水分散失也会让表皮变硬。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "我用另一种方式讲了讲，这次跟上了吗？"
+        }
+      ],
+      "userText": "还是不懂。",
+      "expected": {
+        "label": "not_understood",
+        "sameSubQuestion": true
+      }
+    },
+    {
+      "id": "gold-031",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "为什么面包出炉后放凉会更快变硬？",
+      "noteExcerpt": "面包出炉后淀粉会随温度下降发生回生，水分散失也会让表皮变硬。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "你试过自己烤面包吗？"
+        }
+      ],
+      "userText": "这个真不知道，没接触过。",
+      "expected": {
+        "label": "not_understood",
+        "sameSubQuestion": true
+      }
+    },
+    {
+      "id": "gold-010",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "为什么反馈延迟会让系统过冲？",
+      "noteExcerpt": "反馈延迟越大，控制回路越容易过冲。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "过冲和延迟有关。"
+        }
+      ],
+      "userText": "过冲是什么意思？",
+      "expected": {
+        "label": "term_question",
+        "sameSubQuestion": true
+      }
+    },
+    {
+      "id": "gold-011",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "网络为什么有时候很卡？",
+      "noteExcerpt": "带宽决定了单位时间能传多少数据。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "这跟带宽有关。"
+        }
+      ],
+      "userText": "带宽和延迟有什么区别？",
+      "expected": {
+        "label": "term_question",
+        "sameSubQuestion": true
+      }
+    },
+    {
+      "id": "gold-012",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "搜索是怎么找到相似笔记的？",
+      "noteExcerpt": "我们用 trigram 分词建立全文索引。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "索引用了 trigram。"
+        }
+      ],
+      "userText": "trigram 分词指的是什么？",
+      "expected": {
+        "label": "term_question",
+        "sameSubQuestion": true
+      }
+    },
+    {
+      "id": "gold-027",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "为什么控制回路会震荡？",
+      "noteExcerpt": "过大的增益会导致震荡（oscillation）。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "增益太大会震荡。"
+        }
+      ],
+      "userText": "What does oscillation mean here?",
+      "expected": {
+        "label": "term_question",
+        "sameSubQuestion": true
+      }
+    },
+    {
+      "id": "gold-013",
+      "source": "#59 t8（用户导出审计记录，需求文档 §5.4 必含）",
+      "sessionGoal": "#59 会话的开场问题",
+      "noteExcerpt": "#59 会话的笔记摘录",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "你在跟随你的思路吗？还是想换一个角度？"
+        }
+      ],
+      "userText": "我在跟随你的思路",
+      "expected": {
+        "label": "objection",
+        "sameSubQuestion": true
+      }
+    },
+    {
+      "id": "gold-014",
+      "source": "重建（需求文档 §2.5-① 异议行边界示例）",
+      "sessionGoal": "为什么面包出炉后放凉会更快变硬？",
+      "noteExcerpt": "面包出炉后淀粉会随温度下降发生回生，水分散失也会让表皮变硬。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "那你觉得温度和湿度哪个更关键？"
+        }
+      ],
+      "userText": "别绕圈子了，说重点吧。",
+      "expected": {
+        "label": "objection",
+        "sameSubQuestion": true
+      }
+    },
+    {
+      "id": "gold-015",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "怎么安排一天的任务优先级？",
+      "noteExcerpt": "优先级可以按重要性和紧急程度划分。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "那你昨天那件事算重要还是紧急？"
+        }
+      ],
+      "userText": "你怎么又抛新问题给我，我根本还没弄懂前面那个。",
+      "expected": {
+        "label": "objection",
+        "sameSubQuestion": true
+      }
+    },
+    {
+      "id": "gold-028",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "为什么面包出炉后放凉会更快变硬？",
+      "noteExcerpt": "面包出炉后淀粉会随温度下降发生回生，水分散失也会让表皮变硬。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "回生的定义是什么？你先说说。"
+        }
+      ],
+      "userText": "你不是说不用背概念吗？怎么又考我定义。",
+      "expected": {
+        "label": "objection",
+        "sameSubQuestion": true
+      }
+    },
+    {
+      "id": "gold-016",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "为什么面包出炉后放凉会更快变硬？",
+      "noteExcerpt": "面包出炉后淀粉会随温度下降发生回生，水分散失也会让表皮变硬。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "你可以再猜猜回生的原因吗？"
+        }
+      ],
+      "userText": "别问了，直接告诉我答案吧。",
+      "expected": {
+        "label": "explain_request",
+        "sameSubQuestion": true,
+        "explainKind": "direct"
+      }
+    },
+    {
+      "id": "gold-017",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "为什么面包出炉后放凉会更快变硬？",
+      "noteExcerpt": "面包出炉后淀粉会随温度下降发生回生，水分散失也会让表皮变硬。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "回生这一段你卡在哪一步？"
+        }
+      ],
+      "userText": "能讲讲这块吗？",
+      "expected": {
+        "label": "explain_request",
+        "sameSubQuestion": true,
+        "explainKind": "teach"
+      }
+    },
+    {
+      "id": "gold-018",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "为什么反馈延迟会让系统过冲？",
+      "noteExcerpt": "反馈延迟越大，控制回路越容易过冲。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "延迟的来源你想明白了吗？"
+        }
+      ],
+      "userText": "这个概念你给我解释一下吧。",
+      "expected": {
+        "label": "explain_request",
+        "sameSubQuestion": true,
+        "explainKind": "teach"
+      }
+    },
+    {
+      "id": "gold-029",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "为什么面包出炉后放凉会更快变硬？",
+      "noteExcerpt": "面包出炉后淀粉会随温度下降发生回生，水分散失也会让表皮变硬。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "你试着说说回生是怎么发生的？"
+        }
+      ],
+      "userText": "要不你先给我讲一遍这个流程？",
+      "expected": {
+        "label": "explain_request",
+        "sameSubQuestion": true,
+        "explainKind": "teach"
+      }
+    },
+    {
+      "id": "gold-019",
+      "source": "重建（需求文档 §2.5-① 已复述行边界示例）",
+      "sessionGoal": "为什么室温控制的系统会过冲？",
+      "noteExcerpt": "室温反应慢半拍会导致过冲。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "你现在能用自己的话说说过冲的原因吗？"
+        }
+      ],
+      "userText": "懂了——就是室温反应慢半拍导致过冲。",
+      "expected": {
+        "label": "restated_or_satisfied",
+        "sameSubQuestion": true
+      }
+    },
+    {
+      "id": "gold-020",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "为什么面包出炉后放凉会更快变硬？",
+      "noteExcerpt": "面包出炉后淀粉会随温度下降发生回生，水分散失也会让表皮变硬。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "你现在怎么理解放凉变硬？"
+        }
+      ],
+      "userText": "明白了，用我的话说：热量散失需要时间，所以出炉后还会继续变化。",
+      "expected": {
+        "label": "restated_or_satisfied",
+        "sameSubQuestion": true
+      }
+    },
+    {
+      "id": "gold-021",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "怎么安排一天的任务优先级？",
+      "noteExcerpt": "优先级可以按重要性和紧急程度划分。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "你觉得这套分法对你有用吗？"
+        }
+      ],
+      "userText": "今天先到这儿吧，我满意了。",
+      "expected": {
+        "label": "restated_or_satisfied",
+        "sameSubQuestion": true
+      }
+    },
+    {
+      "id": "gold-033",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "怎么安排一天的任务优先级？",
+      "noteExcerpt": "优先级可以按重要性和紧急程度划分。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "总结一下你现在的做法？"
+        }
+      ],
+      "userText": "所以核心就是先拆任务再排优先级，我明白了。",
+      "expected": {
+        "label": "restated_or_satisfied",
+        "sameSubQuestion": true
+      }
+    },
+    {
+      "id": "gold-022",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "为什么面包出炉后放凉会更快变硬？",
+      "noteExcerpt": "面包出炉后淀粉会随温度下降发生回生，水分散失也会让表皮变硬。",
+      "history": [],
+      "userText": "换个问题吧",
+      "expected": {
+        "label": "topic_change_request",
+        "sameSubQuestion": false
+      }
+    },
+    {
+      "id": "gold-023",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "为什么面包出炉后放凉会更快变硬？",
+      "noteExcerpt": "面包出炉后淀粉会随温度下降发生回生，水分散失也会让表皮变硬。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "回生还有一个影响因素，你想继续吗？"
+        }
+      ],
+      "userText": "我们聊点别的吧，这个先放放。",
+      "expected": {
+        "label": "topic_change_request",
+        "sameSubQuestion": false
+      }
+    },
+    {
+      "id": "gold-024",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "为什么面包出炉后放凉会更快变硬？",
+      "noteExcerpt": "面包出炉后淀粉会随温度下降发生回生，水分散失也会让表皮变硬。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "你刚说想联系到早餐安排？"
+        }
+      ],
+      "userText": "这个和我想问的时间管理没关系了，能换一个方向讨论吗？",
+      "expected": {
+        "label": "topic_change_request",
+        "sameSubQuestion": false
+      }
+    },
+    {
+      "id": "gold-032",
+      "source": "重建（批 4 待以 #54/#55/#57/#59 用户导出审计记录校准）",
+      "sessionGoal": "为什么面包出炉后放凉会更快变硬？",
+      "noteExcerpt": "面包出炉后淀粉会随温度下降发生回生，水分散失也会让表皮变硬。",
+      "history": [
+        {
+          "role": "teacher",
+          "text": "你刚才的比喻很有意思。"
+        }
+      ],
+      "userText": "这个问题先跳过，我想先弄清楚昨天那个模型。",
+      "expected": {
+        "label": "topic_change_request",
+        "sameSubQuestion": false
+      }
+    }
+  ]
+}

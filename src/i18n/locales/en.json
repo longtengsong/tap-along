@@ -251,6 +251,7 @@
     "confirmResetPrompts": "Restore defaults",
     "promptsSaved": "Prompt configuration saved. It will apply from the next request.",
     "promptsReset": "All built-in prompts have been restored.",
+    "promptsProfileInvalidated": "The saved prompt configuration is no longer valid after the version upgrade and has been reverted to the built-in prompts. Edit and save again to re-customize.",
     "closeSettings": "Close settings",
     "promptGroups": {
       "provider": "Model connection",

@@ -36,6 +36,21 @@ import { sanitizeCitations } from './citations.ts';
 import type { ResearchRoute } from './intent-router.ts';
 import type { ResearchCoordinator } from './research.ts';
 import { SearchError } from './web-search.ts';
+import type { DisciplineTurnInput } from '../prompts/teacher-messages.ts';
+import type { DisciplineTurnPlan } from '../../shared/discipline.ts';
+import type { TeacherRequestInspector } from './teacher-request-inspector.ts';
+import {
+  createInfraDegradedPlan,
+  toDisciplineRecord,
+  toPersistedDisciplineState,
+  type TurnDiscipline,
+  type Violation,
+} from './discipline/coordinator.ts';
+import { STUCK_INTENT_PATTERN } from './discipline/reply-validator.ts';
+import {
+  parseDisciplineState,
+  serializeDisciplineState,
+} from './discipline/state.ts';
 
 export interface TeacherGeneratorInput {
   requestId?: string;
@@ -48,6 +63,12 @@ export interface TeacherGeneratorInput {
   research?: ResearchEvidence[];
   /** guidance 建议为空时的最近笔记兜底；由服务层取数后传入。 */
   recentNotes?: GuidanceRelatedNote[];
+  /** 已渲染的纪律注入块（§6.3 形态）；显式传入时优先于 disciplinePlan。 */
+  discipline?: DisciplineTurnInput;
+  /** 结构化纪律裁决；model-teacher 在 compose 前经 renderTurnDirective 渲染。 */
+  disciplinePlan?: DisciplineTurnPlan;
+  /** 违例重试时传给 renderTurnDirective 的违例说明。 */
+  disciplineViolations?: string[];
   signal?: AbortSignal;
 }
 
@@ -81,6 +102,7 @@ type TeacherRepository = Pick<
       | 'listClosedDescendantBodies'
       | 'listRecentPagesForRetrieval'
       | 'completeResearchAnswer'
+      | 'findDisciplineState'
     >
   >;
 
@@ -95,10 +117,6 @@ const throwIfCancelled = (signal: AbortSignal) => {
 
 const shouldSuggestClose = (page: PageSnapshot, userText: string) =>
   hasCloseIntent(userText) || page.teachingRoundCount >= CLOSE_ROUND_LIMIT;
-
-/** 用户表示「不知道 / 不懂 / 说不上来」的文本特征：拆步回应，而不是换话题。 */
-const STUCK_INTENT_PATTERN =
-  /(不知道|不懂|不太懂|搞不懂|看不懂|听不懂|不明白|没明白|没看懂|不理解|说不上来|没想清楚|没思路|没头绪|no idea|don't understand|not sure)/i;
 
 /**
  * 把最近页映射成教学轮次的兜底笔记：纯函数，无 db 运行时依赖。
@@ -251,8 +269,24 @@ const createMockReply = (
   replyLanguage: ReplyLanguage,
   contextPage?: PageSnapshot,
   maintenanceKind?: 'edit' | 'append',
+  disciplinePlan?: DisciplineTurnPlan,
 ) => {
   const keyword = extractContentKeyword(page.body, replyLanguage);
+
+  // §6.6：mock 链不实现状态机渲染；仅保守模式（连续 2 轮分类降级）回退到
+  // 既有 stuckBreakDown 拆小一步话术（兜底语义最近，零新增 key）。
+  if (disciplinePlan?.action === 'conservative_fallback') {
+    return {
+      text: translateFixedMessage(
+        replyLanguage,
+        'teacherFallback.stuckBreakDown',
+        {
+          keyword,
+        },
+      ),
+      suggestClose: false,
+    };
+  }
 
   if (contextPage) {
     const contextKeywordLanguage = resolveMockReplyLanguage(contextPage.body);
@@ -367,6 +401,7 @@ export const createMockTeacherStream: TeacherGenerator = async function* ({
   contextPage,
   maintenanceKind,
   research,
+  disciplinePlan,
 }) {
   if (research && research.length > 0) {
     throw new ProviderRequestError('PROVIDER_NOT_CONFIGURED');
@@ -378,6 +413,7 @@ export const createMockTeacherStream: TeacherGenerator = async function* ({
     replyLanguage,
     contextPage,
     maintenanceKind,
+    disciplinePlan,
   );
   const characters = Array.from(reply.text);
 
@@ -392,15 +428,24 @@ export class TeacherService {
   private readonly repository: TeacherRepository;
   private readonly generate: TeacherGenerator;
   private readonly research?: ResearchCoordinator;
+  private readonly discipline?: TurnDiscipline;
+  private readonly inspector?: Pick<
+    TeacherRequestInspector,
+    'recordDiscipline'
+  >;
 
   constructor(
     repository: TeacherRepository,
     generate: TeacherGenerator = createMockTeacherStream,
     research?: ResearchCoordinator,
+    discipline?: TurnDiscipline,
+    inspector?: Pick<TeacherRequestInspector, 'recordDiscipline'>,
   ) {
     this.repository = repository;
     this.generate = generate;
     this.research = research;
+    this.discipline = discipline;
+    this.inspector = inspector;
   }
 
   private getCompressedPages(
@@ -425,6 +470,30 @@ export class TeacherService {
           },
         ]
       : [];
+  }
+
+  /**
+   * research 轮不分类、不计数、不重置，仅刷新 lastTurnAt（技术方案 §1.3），
+   * 避免活跃会话被 24h 过期误清（§4 D5）。仓储不支持或读取失败时软失败，
+   * 本轮不写状态。
+   */
+  private touchDisciplineState(pageId: number): string | undefined {
+    if (!this.repository.findDisciplineState) {
+      return undefined;
+    }
+
+    try {
+      const raw = this.repository.findDisciplineState(pageId);
+      const state = parseDisciplineState(raw);
+
+      return serializeDisciplineState({
+        ...state,
+        lastTurnAt: Date.now(),
+      });
+    } catch (error) {
+      console.error('刷新纪律状态时间戳失败：', error);
+      return undefined;
+    }
   }
 
   cancel(payload: unknown): TeacherCancelResult {
@@ -1005,6 +1074,7 @@ export class TeacherService {
         citation.reply,
         citation.sources,
         input.requestId,
+        this.touchDisciplineState(input.pageId),
       );
 
       if (!updatedPage) {
@@ -1135,15 +1205,77 @@ export class TeacherService {
       }
     }
 
-    try {
-      throwIfCancelled(signal);
+    // 纪律管线（技术方案 §3 [2]–[4]）：读状态 → 分类 → reduceTurn；
+    // 分类失败/契约非法在 decide 内部转降级裁决（§2.5-④）。基础设施故障
+    // （如状态读取失败）同样按降级处置（禁收束＋计数冻结），但**不落盘**
+    // 状态——未知真实状态不可被合成初始态覆写，不写即冻结。
+    let plan: DisciplineTurnPlan | null = null;
+    let persistDisciplineState = false;
+
+    if (this.discipline) {
+      try {
+        plan = await this.discipline.decide({
+          page,
+          userText: input.userText,
+          requestId: input.requestId,
+          signal,
+        });
+        persistDisciplineState = true;
+      } catch (error) {
+        console.error(
+          '教师纪律裁决失败（按降级处置，状态冻结不落盘）：',
+          error,
+        );
+        plan = createInfraDegradedPlan(Date.now());
+      }
+    }
+
+    const validationContext = {
+      ...(plan ? { action: plan.action } : {}),
+      sessionGoal: plan?.sessionGoal ?? null,
+      noteBody: page.body,
+      userText: input.userText,
+      // §7.2 off_topic / fold_to_choice 白名单判据的比对面：全部历史对话
+      // （不含当轮）、用户上轮、当前卡点身份锚（plan 裁决后的 nextState 值）。
+      historyTexts: page.messages
+        .filter(
+          (message) =>
+            (message.role === 'user' || message.role === 'teacher') &&
+            message.text.trim() !== '' &&
+            message.requestId !== input.requestId,
+        )
+        .map((message) => message.text),
+      previousUserText:
+        page.messages
+          .filter(
+            (message) =>
+              message.role === 'user' &&
+              message.text.trim() !== '' &&
+              message.requestId !== input.requestId,
+          )
+          .at(-1)?.text ?? null,
+      stuckFocusText: plan?.nextState.stuckFocusText ?? null,
+    };
+    const generateReply = async (options: {
+      forwardChunks: boolean;
+      violations?: string[];
+    }): Promise<string> => {
+      let text = '';
+
       for await (const chunk of this.generate({
-        requestId: input.requestId,
+        // 重试流以独立 requestId 进开发者模式请求记录（两稿均可审计，R-4）。
+        requestId: options.violations?.length
+          ? `${input.requestId}#retry`
+          : input.requestId,
         page,
         userText: input.userText,
         replyLanguage,
         compressedPages,
         ...(recentNotes?.length ? { recentNotes } : {}),
+        ...(plan ? { disciplinePlan: plan } : {}),
+        ...(options.violations?.length
+          ? { disciplineViolations: options.violations }
+          : {}),
         signal,
       })) {
         throwIfCancelled(signal);
@@ -1151,29 +1283,125 @@ export class TeacherService {
           continue;
         }
 
-        reply += chunk;
-        emit({
-          pageId: input.pageId,
-          requestId: input.requestId,
-          chunk,
-        });
+        text += chunk;
+
+        // 违例重试流不向 UI 转发 chunk（§7.3）：只累积，结果经 done 事件
+        // 的 reply 字段整体替换（渲染层既有语义 stores/session.ts:265）。
+        if (options.forwardChunks) {
+          emit({
+            pageId: input.pageId,
+            requestId: input.requestId,
+            chunk,
+          });
+        }
       }
+
+      return text;
+    };
+
+    try {
+      throwIfCancelled(signal);
+      reply = await generateReply({ forwardChunks: true });
 
       throwIfCancelled(signal);
       if (!reply) {
         throw new Error('老师没有返回内容');
       }
 
-      const suggestClose = shouldSuggestClose(page, input.userText);
+      // 校验→处置（§3 [6][7]、§7.3，经 coordinator.inspect 装配，替换批 2
+      // 最小集调用）：违例 → 静默重试一次（不 emit chunk）→ 仍违例按处置表
+      // 机械降级（仅安全变换项动稿，其余保原稿记违例）。
+      const inspectReply = (candidate: string) =>
+        this.discipline
+          ? this.discipline.inspect({
+              reply: candidate,
+              ctx: validationContext,
+            })
+          : {
+              violations: [] as Violation[],
+              degradedReply: candidate,
+              mechanicallyDegraded: false,
+            };
+      const firstVerdict = inspectReply(reply);
+      let violations = firstVerdict.violations;
+      let finalReply = reply;
+      let mechanicallyDegraded = false;
+
+      if (plan && violations.length > 0) {
+        const retryReply = await generateReply({
+          forwardChunks: false,
+          violations: violations.map((violation) => violation.message),
+        });
+        throwIfCancelled(signal);
+
+        if (retryReply) {
+          const retryVerdict = inspectReply(retryReply);
+
+          if (retryVerdict.violations.length === 0) {
+            finalReply = retryReply;
+          } else {
+            finalReply = retryVerdict.degradedReply;
+            mechanicallyDegraded = retryVerdict.mechanicallyDegraded;
+          }
+          violations = retryVerdict.violations;
+        } else {
+          // 重试流为空：含违例的第一稿不能原样放行，套用既有安全机械变换
+          // （§7.3 处置表）；无安全变换可套时保持原稿仅记违例。
+          finalReply = firstVerdict.degradedReply;
+          mechanicallyDegraded = firstVerdict.mechanicallyDegraded;
+        }
+      }
+
+      // suggestClose 门（§7.2）：状态机收束裁决优先（closureAllowed 且
+      // suggestClose）；两启发式（hasCloseIntent/CLOSE_ROUND_LIMIT）保留为
+      // 非降级轮的 OR 条件（UI 软提示，用户手动收束误判兜底的一部分）；
+      // 降级轮按 §2.5-④「禁发一切收束指令」整体压制。
+      const suggestClose = plan
+        ? (plan.closureAllowed && plan.suggestClose) ||
+          (plan.classification.label !== 'degraded' &&
+            shouldSuggestClose(page, input.userText))
+        : shouldSuggestClose(page, input.userText);
       const updatedPage = this.repository.completeTeacherTurn(
         input.pageId,
-        reply,
+        finalReply,
         suggestClose,
         input.requestId,
+        plan && persistDisciplineState
+          ? // §7.3 接线：机械降级轮计入派生保守门的 degradedStreak 通道。
+            toPersistedDisciplineState(
+              plan,
+              mechanicallyDegraded ? { mechanicallyDegraded: true } : {},
+            )
+          : undefined,
       );
 
       if (!updatedPage) {
         throw new Error('保存老师回应后无法读取页边');
+      }
+
+      if (plan) {
+        try {
+          const record = toDisciplineRecord(plan, {
+            ...(violations.length
+              ? {
+                  violations: violations.map(
+                    (violation) => `${violation.rule}: ${violation.message}`,
+                  ),
+                }
+              : {}),
+            mechanicallyDegraded,
+          });
+
+          this.inspector?.recordDiscipline(
+            input.requestId,
+            // 基础设施降级轮未读真实状态，不落合成快照误导审计。
+            persistDisciplineState
+              ? record
+              : { ...record, stateSnapshot: undefined },
+          );
+        } catch (error) {
+          console.error('记录纪律裁决失败：', error);
+        }
       }
 
       throwIfCancelled(signal);
@@ -1181,7 +1409,7 @@ export class TeacherService {
         ok: true,
         pageId: input.pageId,
         requestId: input.requestId,
-        reply,
+        reply: finalReply,
         suggestClose,
         ...(input.skipResearch ? { researchSkipped: true } : {}),
       };
